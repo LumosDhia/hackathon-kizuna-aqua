@@ -28,7 +28,7 @@
 #define TANK_FULL_CM 10.0    // distance when full
 
 // Timing and safety
-#define READINGS_EVERY_MS 5000UL         // send soil, tank readings every 5 s
+#define READINGS_EVERY_MS 60000UL        // send soil, tank readings every minute
 #define HELLO_EVERY_MS 300000UL          // announce yourself every 5 minutes
 #define MAX_PUMP_RUN_MS 1800000UL        // the pump never runs longer than 30 minutes, whatever the server says
 #define LOST_LINK_PUMP_OFF_MS 300000UL   // pump switches off if the server was unreachable for 5 minutes
