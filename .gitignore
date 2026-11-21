@@ -1,0 +1,17 @@
+# dependencies and builds
+node_modules/
+.venv/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# local data and secrets
+.env
+*.db
+*.db-shm
+*.db-wal
+backend/private/
+backend/uploads/
+uploads/
+firmware/aqua_device/config.h
