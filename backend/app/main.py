@@ -7,15 +7,28 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 
+from . import bridge
 from .config import settings
 from .db import init_schema
-from .routers import auth, farms, readings
+from .routers import auth, devices, farms, readings
 
 init_schema()
 
 
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    bridge_worker = bridge.start()
+    try:
+        yield
+    finally:
+        if bridge_worker:
+            bridge_stop, worker = bridge_worker
+            bridge_stop.set()
+            bridge.wake.set()
+            await asyncio.to_thread(worker.join)
 
-app = FastAPI(title="Aqua API", version="0.1.0")
+
+app = FastAPI(title="Aqua API", version="0.1.0", lifespan=lifespan)
 
 
 app.add_middleware(
@@ -26,6 +39,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(farms.router)
 app.include_router(readings.router)
+app.include_router(devices.router)
 
 
 @app.get("/health")
