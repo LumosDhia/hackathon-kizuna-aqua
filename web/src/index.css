@@ -74,6 +74,44 @@ body {
 }
 
 /* login rows show focus with a forest label, warm tint, and a 1px forest line — no outline box */
+.login-input {
+  border-bottom: 1px solid transparent;
+  transition: border-color 150ms ease;
+}
+
+.login-input:focus,
+.login-input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--color-forest);
+}
+
+.skip-link {
+  position: absolute;
+  inset-inline-start: 1rem;
+  top: -4rem;
+  z-index: 100;
+  border-radius: 999px;
+  background: var(--color-forest);
+  color: var(--color-cream);
+  padding: 0.6rem 1rem;
+}
+
+.skip-link:focus {
+  top: 0.8rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 @container (max-height: 11rem) {
   [data-card-extra] {
     display: none;
@@ -110,6 +148,44 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@keyframes login-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes login-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.login-fade-in {
+  animation: login-fade-in 2s ease forwards;
+}
+
+.login-fade-out {
+  animation: login-fade-out 2s ease forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-fade-in,
+  .login-fade-out {
+    animation: none !important;
+  }
+
+  .login-fade-in,
+  .login-fade-out {
+    opacity: 1;
   }
 }
 
@@ -179,6 +255,10 @@ html[lang="ar"] :where(body, body *) {
 
 html:is([lang="ar"], [lang="ja"]) body {
   overflow-wrap: anywhere;
+}
+
+html:is([lang="ar"], [lang="ja"]) :is(button, [role="tab"], label, th, td, .whitespace-nowrap) {
+  white-space: normal;
 }
 
 html:is([lang="ar"], [lang="ja"]) :is(.flex, .grid) > :not(svg) {

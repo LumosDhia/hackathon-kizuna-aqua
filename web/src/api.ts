@@ -1,0 +1,662 @@
+import { t } from './i18n'
+export const API_BASE: string = import.meta.env.VITE_API_BASE ?? ''
+
+const TOKEN_KEY = 'aqua_token'
+
+export type RecordActor = { name: string; at: string; role: string | null }
+
+export type Attribution = {
+  entered_by?: RecordActor | null
+  updated_by?: RecordActor | null
+}
+
+export type EstimateBasis = {
+  basis?: 'aqua_estimate' | null
+  basis_note?: string | null
+}
+
+type FarmIdentity = Attribution & {
+  id: number
+  name: string
+  demo?: boolean
+}
+
+export type Role = 'viewer' | 'technician' | 'manager' | 'owner' | 'admin'
+export type SoilType = 'sand' | 'sandy_loam' | 'loam' | 'clay_loam' | 'clay'
+export type Irrigation = 'drip' | 'sprinkler' | 'flood'
+export type AccountType = 'farmer' | 'worker'
+export type ProfileVisibility = 'public' | 'private'
+export type ProfileKind = 'task' | 'period' | 'long_term'
+export type User = {
+  id: number
+  email: string
+  name: string
+  role: string
+  active?: boolean
+  account_type: AccountType
+  photo: string | null
+  farm_count?: number
+  accessible_farm_count?: number
+}
+
+export type Profile = Attribution & {
+  demo?: boolean
+  user_id: number
+  name: string
+  account_type: AccountType
+  headline: string
+  bio: string
+  governorate: string
+  visibility: ProfileVisibility
+  radius_km: number
+  looking_for_work: boolean
+  kinds: ProfileKind[]
+  skills: string[]
+  languages: string[]
+  availability: string
+  photo: string | null
+  updated_at: string
+}
+
+export type PlotWrite = {
+  name: string
+  crop: string
+  area_m2: number
+  irrigation: Irrigation | string
+  soil_type: SoilType | ''
+}
+
+export type FarmPlot = PlotWrite & Attribution & {
+  id: number
+  farm_id: number
+}
+
+export type Farm = FarmIdentity & {
+  location_source?: 'entered' | 'governorate_centre' | 'unavailable' | null
+  region: string
+  lat: number
+  lon: number
+  description: string
+  has_sketch: boolean
+  area_m2?: number | null
+  plots: FarmPlot[]
+}
+
+export type Crop = {
+  id: string
+  label: string
+  min_moisture: number
+  kc_mid: number
+}
+
+export type Worker = Attribution & {
+  id: number
+  name: string
+  role_label: string
+  photo: string | null
+  created_at: string
+}
+
+export type TaskStatus = 'pending' | 'done'
+
+export type Task = Attribution & {
+  id: number
+  worker_id: number
+  worker_name: string
+  plot_id: number | null
+  plot_name: string | null
+  title: string
+  details: string
+  status: TaskStatus
+  created_at: string
+  done_at: string | null
+  completion_source?: 'web' | null
+}
+
+export type WaterKind = 'tank' | 'well' | 'borehole' | 'rain_tank' | 'network' | 'canal'
+
+export type WaterSource = Attribution & EstimateBasis & {
+  id: number
+  kind: WaterKind
+  name: string
+  capacity_l: number | null
+  level_l: number
+  refill_l_per_day: number
+  notes: string
+  level_recorded?: boolean
+  refill_recorded?: boolean
+  level_entered_by?: RecordActor | null
+  fill_percent: number | null
+  updated_at: string
+}
+
+export type JobKind = 'task' | 'period' | 'long_term'
+export type JobPayMode = 'fixed' | 'negotiable'
+export type JobPayUnit = 'hour' | 'day' | 'task' | 'week' | 'month'
+export type JobStatus = 'open' | 'filled' | 'closed'
+export type JobSort = 'newest' | 'pay' | 'distance'
+export type JobApplicationStatus = 'pending' | 'accepted' | 'declined' | 'withdrawn'
+
+export type JobApplication = Attribution & {
+  demo?: boolean
+  id: number
+  job_id: number
+  job_title: string
+  message: string
+  status: JobApplicationStatus
+  created_at: string
+  farm_name?: string
+  applicant?: { id: number; name: string; email: string }
+}
+
+export type Job = Attribution & EstimateBasis & {
+  id: number
+  title: string
+  description: string
+  kind: JobKind
+  start_date: string | null
+  end_date: string | null
+  pay_mode: JobPayMode
+  pay_amount: number | null
+  pay_unit: JobPayUnit | null
+  workers_needed: number
+  skills: string[]
+  governorate: string
+  address_text: string
+  status: JobStatus
+  radius_km: number | null
+  farm: FarmIdentity & { region: string }
+  distance_km: number | null
+  is_mine: boolean
+  created_at: string
+  updated_at: string
+  accepted_count: number
+  application_count?: number
+  pending_applications?: number
+  my_application?: JobApplication | null
+}
+
+export type JobsPage = {
+  total: number
+  items: Job[]
+}
+
+export type JobsQuery = {
+  q?: string
+  kind?: JobKind
+  governorate?: string
+  sort?: JobSort
+  near_farm_id?: number
+  limit?: number
+  offset?: number
+}
+
+export type CvExperience = {
+  role: string
+  employer: string
+  place: string
+  start: string
+  end: string
+  description: string
+}
+
+export type CvEducation = {
+  school: string
+  degree: string
+  year: string
+}
+
+export type CvLanguage = {
+  name: string
+  level: string
+}
+
+export type CvData = {
+  full_name: string
+  summary: string
+  experience: CvExperience[]
+  education: CvEducation[]
+  skills: string[]
+  languages: CvLanguage[]
+  certifications: string[]
+}
+
+export type CvSource = 'manual' | 'uploaded' | 'described'
+
+export type PublicCv = Attribution & {
+  cv: CvData | null
+  source: CvSource | string | null
+  updated_at: string | null
+}
+
+export type MyCv = PublicCv & {
+  has_file: boolean
+  file_name?: string | null
+  file_type?: string | null
+}
+
+export type ActuatorKind = 'pump' | 'valve' | 'light' | 'fan' | 'relay'
+export type ActuatorState = 'on' | 'off'
+export type DeviceCommandAction = 'on' | 'off'
+export type DeviceCommandStatus =
+  | 'pending'
+  | 'delivered'
+  | 'done'
+  | 'failed'
+  | 'expired'
+  | 'cancelled'
+
+export type DeviceConnection = 'local' | 'push'
+
+export type DeviceBoardData = {
+  tank: number
+  tankMin: number
+  tankFault?: boolean
+  soil: number
+  soilNeed: number
+  soilRaw?: number
+  soilFault?: boolean
+  rain: boolean
+  rainRaw: number
+  temp: number | null
+  hum: number | null
+  pump: boolean
+  pumpLeft?: number
+  sinceWater: number
+  auto: boolean
+  status: string
+  alarm: boolean
+  uptime: number
+  manualMaxSec?: number
+  hardCapSec?: number
+  soilEmergency?: number | null
+  pumpMs?: number | null
+  emergencyMs?: number | null
+  soakWait?: number | null
+  hotC?: number | null
+  humidSkip?: number | null
+  apSsid?: string | null
+  version?: string | null
+}
+
+export type Actuator = Attribution & {
+  id: number
+  key: string
+  label: string
+  kind: ActuatorKind
+  state: ActuatorState
+  on_until: string | null
+  max_run_s: number
+  state_changed_at: string | null
+  durations: number[] | null
+}
+
+export type Device = Attribution & {
+  id: number
+  name: string
+  plot_id: number | null
+  plot_name: string | null
+  firmware: string
+  ip: string
+  rssi: number | null
+  online: boolean
+  last_seen: string | null
+  token_hint: string
+  created_at: string
+  connection: DeviceConnection
+  base_url: string | null
+  mode_auto: boolean | null
+  status_text: string
+  alarm: boolean
+  data: DeviceBoardData | null
+  actuators: Actuator[]
+}
+
+export type DeviceCommand = Attribution & {
+  id: number
+  device_id: number
+  actuator_id: number
+  actuator: string
+  action: DeviceCommandAction | 'auto' | 'manual'
+  duration_s: number | null
+  status: DeviceCommandStatus
+  result: string
+  created_by: string | null
+  created_at: string
+  delivered_at: string | null
+  finished_at: string | null
+}
+
+export class ApiError extends Error {
+  readonly status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+export function isAbortError(e: unknown): boolean {
+  return (
+    (typeof DOMException !== 'undefined' && e instanceof DOMException && e.name === 'AbortError') ||
+    (e instanceof Error && e.name === 'AbortError')
+  )
+}
+
+export function getToken(): string | null {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY) ?? localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function setToken(t: string | null, remember = true): void {
+  try {
+    localStorage.removeItem(TOKEN_KEY)
+    sessionStorage.removeItem(TOKEN_KEY)
+    if (t) {
+      const store = remember ? localStorage : sessionStorage
+      store.setItem(TOKEN_KEY, t)
+    }
+  } catch {
+    /* ignore quota / private mode */
+  }
+}
+
+const FIELD_LABEL: Record<string, string> = {
+  name: 'Name',
+  role_label: 'Role',
+  get title() { return t('common.title') },
+  details: 'Details',
+  worker_id: 'Worker',
+  plot_id: 'Plot',
+  status: 'Status',
+  email: 'Email',
+  password: 'Password',
+  kind: 'Kind',
+  capacity_l: 'Capacity',
+  level_l: 'Level',
+  refill_l_per_day: 'Refill per day',
+  notes: 'Notes',
+  soil_type: 'Soil type',
+  crop: 'Crop',
+  irrigation: 'Irrigation',
+  area_m2: 'Area',
+  species: 'Species',
+  count: 'Count',
+  get description() { return t('common.description') },
+  litres_available: 'Volume',
+  price_mode: 'Price',
+  price_per_m3: 'Price per m³',
+  water_source: 'Water source',
+  quality_notes: 'Quality notes',
+  fulfilment: 'Collection',
+  delivery_radius_km: 'Delivery distance',
+  available_from: 'Available from',
+  available_until: 'Available until',
+  governorate: 'Governorate',
+  address_text: 'Address',
+  lat: 'Latitude',
+  lon: 'Longitude',
+  photos: 'Photos',
+  get message() { return t('common.message') },
+  start_date: 'Start date',
+  end_date: 'End date',
+  pay_mode: 'Pay',
+  pay_amount: 'Amount',
+  pay_unit: 'Per',
+  workers_needed: 'Workers needed',
+  skills: 'Skills',
+  get label() { return t('devices.label') },
+  max_run_s: 'Longest run',
+  duration_s: 'Duration',
+  action: 'Action',
+  base_url: 'Board address',
+  connection: 'Connection',
+  headline: 'Headline',
+  bio: 'About me',
+  visibility: 'Who can see your profile',
+  radius_km: 'How far will you travel',
+  looking_for_work: 'Looking for work',
+  kinds: 'Kinds of work',
+  languages: 'Languages',
+  availability: 'Availability',
+  account_type: 'Account type',
+  reason: 'Reason',
+  target_user_id: 'Person',
+  admin_note: 'Note',
+  engagement_id: 'Work',
+  instruction: 'Correction',
+  text: 'Text',
+  data: 'File',
+  current: 'CV',
+}
+
+function locField(loc: unknown): string {
+  if (!Array.isArray(loc)) return ''
+  for (let i = loc.length - 1; i >= 0; i--) {
+    const p = loc[i]
+    if (typeof p === 'string' && p !== 'body' && p !== 'query' && p !== 'path') return p
+  }
+  return ''
+}
+
+function fieldProblem(detail: unknown): string {
+  if (typeof detail === 'string') return detail
+  if (!Array.isArray(detail) || detail.length === 0) return ''
+  const first = detail[0]
+  if (!first || typeof first !== 'object') return ''
+  const msg = 'msg' in first && typeof first.msg === 'string' ? first.msg : ''
+  const field = locField('loc' in first ? first.loc : undefined)
+  const label = field ? (FIELD_LABEL[field] ?? field.replace(/_/g, ' ')) : ''
+  const lower = msg.toLowerCase()
+  if (lower.includes('required') || lower.includes('missing')) {
+    return label ? `${label} is required` : 'Please fill in the required fields'
+  }
+  if (label && msg) return `${label}: ${msg}`
+  return msg
+}
+
+function englishDetail(status: number, detail: string): string {
+  if (status === 401) return 'Wrong email or password.'
+  if (status === 409) {
+    const lower = detail.toLowerCase()
+    if (lower.includes('email')) return 'That email is already in use.'
+    if (lower.includes('contact')) return t('market.alreadyContacted')
+    if (lower.includes('own listing') || lower.includes('your listing')) {
+      return 'You cannot contact your own listing.'
+    }
+    if (lower.includes('own job') || lower.includes('your own job')) {
+      return 'You cannot apply to your own job.'
+    }
+    if (lower.includes('already applied')) {
+      return 'You already applied to this job.'
+    }
+    if (lower.includes('withdrew')) {
+      return 'The applicant withdrew.'
+    }
+    const trimmed = detail.trim()
+    if (trimmed && trimmed.length < 160 && !lower.includes('value error')) {
+      return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`
+    }
+    return 'That email is already in use.'
+  }
+  if (status === 403) {
+    const lower = detail.toLowerCase()
+    if (lower.includes('admin')) return 'Not allowed.'
+    if (lower.includes('private')) {
+      const trimmed = detail.trim()
+      if (trimmed && trimmed.length < 160 && !lower.includes('value error')) {
+        return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`
+      }
+    }
+    return 'Your role cannot do this on this farm.'
+  }
+  if (status === 404) return 'That item was not found.'
+  if (status === 422) {
+    const lower = detail.toLowerCase()
+    if (lower.includes('password')) {
+      return 'Password must be at least 8 characters.'
+    }
+    if (lower.includes('email')) return 'Please enter a valid email address.'
+    const trimmed = detail.trim()
+    if (trimmed && trimmed.length < 160 && !lower.includes('value error')) {
+      return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`
+    }
+    return 'Please check the form and try again.'
+  }
+  if (status === 429) {
+    const trimmed = detail.trim()
+    const lower = detail.toLowerCase()
+    if (trimmed && trimmed.length < 160 && !lower.includes('value error')) {
+      return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`
+    }
+    return 'You have sent several reports today. Please wait before sending more.'
+  }
+  if (status === 413) {
+    const trimmed = detail.trim()
+    if (trimmed && trimmed.length < 160 && !trimmed.toLowerCase().includes('value error')) {
+      return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`
+    }
+    return t('market.photoSize')
+  }
+  if (status === 503) {
+    const lower = detail.toLowerCase()
+    if (lower.includes('ai helper') || lower.includes('switched on') || lower.includes('anthropic') || lower.includes('claude api')) {
+      const trimmed = detail.trim()
+      if (trimmed && trimmed.length < 200 && !lower.includes('value error')) {
+        return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`
+      }
+      return 'The AI helper is not running right now.'
+    }
+    if (lower.includes('unreachable')) return 'The AI helper is unreachable right now.'
+    if (lower.includes('could not answer') || lower.includes('no answer')) {
+      return 'The AI helper could not answer.'
+    }
+    return 'Aqua is unavailable right now. Please try again.'
+  }
+  if (status === 502) {
+    const lower = detail.toLowerCase()
+    if (lower.includes('ai helper') || lower.includes('anthropic') || lower.includes('claude api')) {
+      const trimmed = detail.trim()
+      if (trimmed && trimmed.length < 200 && !lower.includes('value error')) {
+        return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`
+      }
+    }
+    if (lower.includes('pdf') || lower.includes('could not be made') || lower.includes('film') || lower.includes('video')) {
+      const trimmed = detail.trim()
+      if (trimmed && trimmed.length < 400 && !lower.includes('value error')) {
+        return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`
+      }
+    }
+    return 'Aqua is unavailable right now. Please try again.'
+  }
+  if (status >= 500) return 'Aqua is unavailable right now. Please try again.'
+  if (status === 0) return 'Could not reach Aqua. Check your connection.'
+  return t('common.tryLater')
+}
+
+async function readError(r: Response, deviceAction = false): Promise<string> {
+  try {
+    const body: unknown = await r.json()
+    if (body && typeof body === 'object' && 'detail' in body) {
+      const d = (body as { detail: unknown }).detail
+      if (deviceAction && typeof d === 'string' && [409, 502, 503].includes(r.status)) return d
+      const problem = fieldProblem(d)
+      if (problem) return englishDetail(r.status, problem)
+    }
+  } catch {
+    /* body was not JSON */
+  }
+  return englishDetail(r.status, '')
+}
+
+// Reads of the same address share one request while it is in flight, and an answer is reused for 1 second after it arrives,
+// so two parts of a page asking for the same data do not both wait on the server. Any change clears it.
+const READ_REUSE_MS = 1_000
+const reads = new Map<string, { at: number | null; promise: Promise<unknown> }>()
+
+function forgetReads() {
+  reads.clear()
+}
+
+function withAbort<T>(promise: Promise<T>, signal?: AbortSignal | null): Promise<T> {
+  if (!signal) return promise
+  if (signal.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'))
+  return new Promise<T>((resolve, reject) => {
+    const stop = () => reject(new DOMException('Aborted', 'AbortError'))
+    signal.addEventListener('abort', stop, { once: true })
+    promise.then(
+      (v) => { signal.removeEventListener('abort', stop); resolve(v) },
+      (e) => { signal.removeEventListener('abort', stop); reject(e) },
+    )
+  })
+}
+
+async function req<T>(path: string, init?: RequestInit, deviceAction = false): Promise<T> {
+  const method = (init?.method ?? 'GET').toUpperCase()
+  if (method !== 'GET' || init?.body) {
+    forgetReads()
+    return send<T>(path, init, deviceAction)
+  }
+  const key = `${getToken() ?? ''} ${path}`
+  const hit = reads.get(key)
+  if (hit && (hit.at === null || Date.now() - hit.at < READ_REUSE_MS)) return withAbort(hit.promise as Promise<T>, init?.signal)
+  const { signal, ...rest } = init ?? {}
+  const promise = send<T>(path, rest, deviceAction)
+  const entry: { at: number | null; promise: Promise<unknown> } = { at: null, promise }
+  reads.set(key, entry)
+  promise.then(
+    () => { entry.at = Date.now() },
+    () => { if (reads.get(key) === entry) reads.delete(key) },
+  )
+  return withAbort(promise, signal)
+}
+
+async function send<T>(path: string, init?: RequestInit, deviceAction = false): Promise<T> {
+  const headers = new Headers(init?.headers)
+  if (!headers.has('Content-Type') && init?.body) {
+    headers.set('Content-Type', 'application/json')
+  }
+  const t = getToken()
+  if (t) headers.set('Authorization', `Bearer ${t}`)
+  let r: Response
+  try {
+    r = await fetch(API_BASE + path, { ...init, headers })
+  } catch (e) {
+    if (isAbortError(e) || init?.signal?.aborted) {
+      throw e instanceof Error ? e : new DOMException('Aborted', 'AbortError')
+    }
+    throw new ApiError(0, englishDetail(0, ''))
+  }
+  if (r.status === 401 && t) {
+    setToken(null)
+    location.reload()
+  }
+  if (!r.ok) throw new ApiError(r.status, await readError(r, deviceAction))
+  if (r.status === 204) return undefined as T
+  return r.json() as Promise<T>
+}
+
+export const api = {
+  login: (email: string, password: string) =>
+    req<{ access_token: string; token_type: string; user: User }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+  me: () => req<User>('/api/auth/me'),
+  myCv: () => req<MyCv>('/api/cv/me'),
+  crops: () => req<Crop[]>('/api/crops'),
+  jobs: (query: JobsQuery) => {
+    const q = new URLSearchParams()
+    if (query.q) q.set('q', query.q)
+    if (query.kind) q.set('kind', query.kind)
+    if (query.governorate) q.set('governorate', query.governorate)
+    if (query.sort) q.set('sort', query.sort)
+    if (query.near_farm_id != null) q.set('near_farm_id', String(query.near_farm_id))
+    q.set('limit', String(query.limit ?? 24))
+    q.set('offset', String(query.offset ?? 0))
+    return req<JobsPage>(`/api/jobs?${q.toString()}`)
+  },
+}
