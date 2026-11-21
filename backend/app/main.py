@@ -8,6 +8,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 
 from .config import settings
+from .db import init_schema
+
+init_schema()
 
 
 
