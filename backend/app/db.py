@@ -102,6 +102,7 @@ def _widen_livestock_key(conn: Connection) -> None:
 def init_schema(target: Engine = engine) -> None:
     """Create new tables and apply additive changes to an existing development or live database."""
     from . import models
+    from .farm_access import legacy_fixture_farm
 
     with target.begin() as conn:
         if conn.dialect.name == "postgresql":
@@ -112,6 +113,11 @@ def init_schema(target: Engine = engine) -> None:
         _add_missing_columns(conn)
         _widen_livestock_key(conn)
         conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS farms_onboarding_key ON farms (onboarding_key)"))
+        conn.execute(update(models.Farm).where(~models.Farm.is_fixture, legacy_fixture_farm()).values(is_fixture=True))
+        fixture_plots = select(models.Plot.id).join(models.Farm).where(models.Farm.is_fixture)
+        conn.execute(update(models.Reading).where(
+            models.Reading.source.is_(None), models.Reading.plot_id.in_(fixture_plots),
+        ).values(source="demo"))
 
 
 def init_demo_schema() -> None:

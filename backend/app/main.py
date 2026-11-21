@@ -9,6 +9,7 @@ from fastapi.responses import RedirectResponse
 
 from .config import settings
 from .db import init_schema
+from .routers import auth
 
 init_schema()
 
@@ -22,6 +23,7 @@ app.add_middleware(
     allow_origins=[o.strip() for o in settings.cors_origins.split(",")],
     allow_methods=["*"], allow_headers=["*"],
 )
+app.include_router(auth.router)
 
 
 @app.get("/health")
