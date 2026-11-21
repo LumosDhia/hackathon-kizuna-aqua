@@ -1,6 +1,7 @@
 import { t, countLabel } from '../i18n'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
+  Briefcase,
   CloudSun,
   Cpu,
   Droplets,
@@ -50,6 +51,7 @@ export function Shell({
   role,
   onLogout,
   marketBadge = 0,
+  jobsBadge = 0,
   mode = 'farm',
   onAbout,
   children,
@@ -155,6 +157,19 @@ export function Shell({
               }
             >
               <Store size={18} />
+            </RailBtn>
+            <RailBtn
+              label={t('shell.jobs')}
+              href={VIEW_HREF.jobs}
+              active={screen === 'jobs'}
+              badge={jobsBadge}
+              badgeText={
+                jobsBadge > 0
+                  ? countLabel('jobs.pendingApplications', jobsBadge)
+                  : undefined
+              }
+            >
+              <Briefcase size={18} />
             </RailBtn>
           </RailGroup>
           )}

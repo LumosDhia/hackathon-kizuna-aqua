@@ -362,6 +362,20 @@ class JobApplication(Attribution, Base):
     applicant: Mapped["User"] = relationship(foreign_keys=[applicant_id])
 
 
+class JobOffer(Attribution, Base):
+    """A farm inviting a worker who is open to work to take one of its open jobs. The worker accepts or declines."""
+    __tablename__ = "job_offers"
+    __table_args__ = (UniqueConstraint("job_id", "worker_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("job_posts.id", ondelete="CASCADE"), index=True)
+    worker_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    message: Mapped[str] = mapped_column(String(1000), default="")
+    status: Mapped[str] = mapped_column(String(10), default="pending")              # pending | accepted | declined | withdrawn
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    job: Mapped[JobPost] = relationship()
+    worker: Mapped["User"] = relationship(foreign_keys=[worker_id])
+
+
 class Device(Attribution, Base):
     __tablename__ = "devices"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -435,6 +449,19 @@ class Profile(Attribution, Base):
     availability: Mapped[str] = mapped_column(String(200), default="")
     photo: Mapped[str | None] = mapped_column(String(120), nullable=True)   # file name in uploads/people, never a path
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    user: Mapped["User"] = relationship(foreign_keys=[user_id])
+
+
+class Cv(Attribution, Base):
+    __tablename__ = "cvs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True, index=True)
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    source: Mapped[str] = mapped_column(String(10), default="manual")            # manual | uploaded | described
+    file_name: Mapped[str | None] = mapped_column(String(80), nullable=True)      # private stored file
+    file_original: Mapped[str] = mapped_column(String(120), default="")
+    file_type: Mapped[str] = mapped_column(String(80), default="")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     user: Mapped["User"] = relationship(foreign_keys=[user_id])
 
@@ -519,3 +546,7 @@ class Activity(Attribution, Base):
     plot: Mapped["Plot | None"] = relationship()
 
 
+def job_not_past():
+    """Open jobs whose last day (end date, or start date for a one-day task) has not passed yet."""
+    from sqlalchemy import func
+    return func.coalesce(JobPost.end_date, JobPost.start_date, date.max) >= date.today()

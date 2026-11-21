@@ -19,6 +19,7 @@ import { DevicesPanel } from '../components/DevicesPanel'
 import { WaterPanel } from '../components/WaterPanel'
 import { WeatherPanel } from '../components/WeatherPanel'
 import { MarketPanel } from '../components/MarketPanel'
+import { JobsPanel } from '../components/JobsPanel'
 import { pinnedFarmId, workspaceView } from '../lib/farmWorkspace'
 import { useDashboardPoll } from '../lib/useDashboardPoll'
 import { useDevices } from '../lib/useDevices'
@@ -144,6 +145,10 @@ export function Dashboard({
         farmLon={farmRecord?.lon ?? null}
         farmRegion={farmRecord?.region ?? ''}
       />
+    )
+  } else if (shown === 'jobs') {
+    main = (
+      <JobsPanel farmId={farmId} role={role} farmRegion={farmRecord?.region ?? ''} />
     )
   } else {
     main = (
