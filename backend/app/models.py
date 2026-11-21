@@ -431,3 +431,16 @@ class Profile(Attribution, Base):
     user: Mapped["User"] = relationship(foreign_keys=[user_id])
 
 
+class Message(Attribution, Base):
+    _legacy_actor = "sender"
+    """A chat message between the farm side and the worker of one engagement."""
+    __tablename__ = "messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    engagement_id: Mapped[int] = mapped_column(ForeignKey("engagements.id"), index=True)
+    sender_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    body: Mapped[str] = mapped_column(String(1000))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    sender: Mapped["User"] = relationship(foreign_keys=[sender_id])
+
+

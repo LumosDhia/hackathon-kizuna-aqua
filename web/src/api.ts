@@ -261,6 +261,13 @@ export type DecisionResult = EstimateBasis & {
   weather: { rain_prob: number }
 }
 
+export type ChatRole = 'user' | 'assistant'
+
+export type ChatMessage = {
+  role: ChatRole
+  content: string
+}
+
 export type Worker = Attribution & {
   id: number
   name: string
