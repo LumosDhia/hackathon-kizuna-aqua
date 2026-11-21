@@ -431,6 +431,28 @@ class Profile(Attribution, Base):
     user: Mapped["User"] = relationship(foreign_keys=[user_id])
 
 
+class Engagement(Attribution, Base):
+    """A worker hired onto a farm after the farmer accepted an application."""
+    __tablename__ = "engagements"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    farm_id: Mapped[int] = mapped_column(ForeignKey("farms.id"), index=True)
+    worker_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    job_id: Mapped[int | None] = mapped_column(ForeignKey("job_posts.id"), nullable=True)
+    application_id: Mapped[int | None] = mapped_column(ForeignKey("job_applications.id"), nullable=True, unique=True)
+    upgraded_from_id: Mapped[int | None] = mapped_column(ForeignKey("engagements.id"), nullable=True)
+    title: Mapped[str] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(10), default="temporary")              # temporary | full_time
+    status: Mapped[str] = mapped_column(String(12), default="active")               # active | finished | disapproved
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    note: Mapped[str] = mapped_column(String(600), default="")                       # farmer's words when finished
+    reason: Mapped[str] = mapped_column(String(600), default="")                     # why disapproved
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    farm: Mapped["Farm"] = relationship()
+    worker: Mapped["User"] = relationship(foreign_keys=[worker_id])
+
+
 class Message(Attribution, Base):
     _legacy_actor = "sender"
     """A chat message between the farm side and the worker of one engagement."""
@@ -442,5 +464,32 @@ class Message(Attribution, Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     sender: Mapped["User"] = relationship(foreign_keys=[sender_id])
+
+
+class FarmSoil(Attribution, Base):
+    """The soil the farmer says they have. Without a row the soil is predicted instead."""
+    __tablename__ = "farm_soils"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    farm_id: Mapped[int] = mapped_column(ForeignKey("farms.id"), unique=True, index=True)
+    soil_key: Mapped[str] = mapped_column(String(30))
+    description: Mapped[str] = mapped_column(String(600), default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Activity(Attribution, Base):
+    _legacy_actor = "user"
+    """A note the farmer or a manager writes in the farm's activity log. The log also shows what the system recorded by itself."""
+    __tablename__ = "activities"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    farm_id: Mapped[int] = mapped_column(ForeignKey("farms.id"), index=True)
+    plot_id: Mapped[int | None] = mapped_column(ForeignKey("plots.id"), nullable=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    kind: Mapped[str] = mapped_column(String(16), default="note")                  # irrigation | harvest | spraying | fertilising | planting | maintenance | animals | note
+    title: Mapped[str] = mapped_column(String(160))
+    detail: Mapped[str] = mapped_column(String(800), default="")
+    happened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    user: Mapped["User | None"] = relationship(foreign_keys=[user_id])
+    plot: Mapped["Plot | None"] = relationship()
 
 

@@ -73,6 +73,9 @@ export function isLivestockSpeciesId(value: string): value is LivestockSpeciesId
 export type AccountType = 'farmer' | 'worker'
 export type ProfileVisibility = 'public' | 'private'
 export type ProfileKind = 'task' | 'period' | 'long_term'
+export type EngagementKind = 'temporary' | 'full_time'
+export type EngagementStatus = 'active' | 'finished' | 'disapproved'
+
 export type User = {
   id: number
   email: string
@@ -102,6 +105,22 @@ export type Profile = Attribution & {
   availability: string
   photo: string | null
   updated_at: string
+}
+
+export type Engagement = Attribution & {
+  id: number
+  title: string
+  kind: EngagementKind
+  status: EngagementStatus
+  start_date: string | null
+  end_date: string | null
+  note: string
+  reason?: string
+  created_at: string
+  closed_at: string | null
+  upgraded_from_id: number | null
+  farm: FarmIdentity & { region: string }
+  worker?: { id: number; name: string; photo?: string | null }
 }
 
 export type PlotWrite = {
@@ -259,6 +278,94 @@ export type DecisionResult = EstimateBasis & {
   why: string
   litres_saved: number
   weather: { rain_prob: number }
+}
+
+export type SoilCard = {
+  key: string
+  name: string
+  texture: string
+  ph: string
+  organic_matter: string
+  water_holding: string
+  drainage: string
+  salinity_risk: string
+  summary: string
+  crops: string[]
+  tips: string[]
+}
+
+export type SoilLive = {
+  average_moisture: number | null
+  plots_with_readings: number
+  plots: number
+  rain_next_7_days_mm: number | null
+  irrigations_last_14_days: number
+  irrigations_basis?: string
+  forecast_source?: string | null
+  forecast_stale?: boolean | null
+}
+
+export type FarmSoil = Attribution & EstimateBasis & {
+  source: 'farmer' | 'predicted'
+  soil: SoilCard
+  description: string
+  notes: string[]
+  live: SoilLive
+  confidence?: number
+  reasons?: string[]
+  governorate?: string
+  updated_at?: string | null
+  predicted?: EstimateBasis & { soil: SoilCard; confidence: number }
+}
+
+export type ActivityKind =
+  | 'irrigation'
+  | 'harvest'
+  | 'spraying'
+  | 'fertilising'
+  | 'planting'
+  | 'maintenance'
+  | 'animals'
+  | 'people'
+  | 'note'
+
+export type ActivityItem = Attribution & EstimateBasis & {
+  id: string
+  kind: string
+  source: 'system' | 'manual'
+  title: string
+  detail: string
+  at: string
+  plot: string | null
+  who: string | null
+}
+
+export type ActivityLog = {
+  days: number
+  total: number
+  counts: Partial<Record<string, number>>
+  items: ActivityItem[]
+}
+
+export type WeeklyReportMeta = Attribution & EstimateBasis & {
+  id: number
+  week_start: string
+  score: number | null
+  mood: string
+  kind: 'auto' | 'manual'
+  created_at: string
+}
+
+export type FarmVideo = Attribution & EstimateBasis & {
+  id: number
+  week_start: string
+  mood: string
+  status: 'queued' | 'rendering' | 'done' | 'failed'
+  error: string
+  seconds: number | null
+  created_at: string
+  finished_at: string | null
+  ready: boolean
 }
 
 export type ChatRole = 'user' | 'assistant'
@@ -998,6 +1105,24 @@ async function send<T>(path: string, init?: RequestInit, deviceAction = false): 
   return r.json() as Promise<T>
 }
 
+async function reqBlob(path: string): Promise<Blob> {
+  const headers = new Headers()
+  const t = getToken()
+  if (t) headers.set('Authorization', `Bearer ${t}`)
+  let r: Response
+  try {
+    r = await fetch(API_BASE + path, { headers })
+  } catch {
+    throw new ApiError(0, englishDetail(0, ''))
+  }
+  if (r.status === 401 && t) {
+    setToken(null)
+    location.reload()
+  }
+  if (!r.ok) throw new ApiError(r.status, await readError(r))
+  return r.blob()
+}
+
 export function canAddPlot(role: string): boolean {
   return role === 'manager' || role === 'owner' || role === 'admin'
 }
@@ -1110,6 +1235,48 @@ export const api = {
     }),
   deleteLivestock: (farmId: number, id: number) =>
     req<void>(`/api/farms/${farmId}/livestock/${id}`, { method: 'DELETE' }),
+  soilCatalog: (signal?: AbortSignal) => req<{ soils: SoilCard[] }>('/api/soils', { signal }),
+  farmSoil: (farmId: number, signal?: AbortSignal) =>
+    req<FarmSoil>(`/api/farms/${farmId}/soil`, { signal }),
+  setFarmSoil: (farmId: number, body: { soil_key: string; description?: string }) =>
+    req<FarmSoil>(`/api/farms/${farmId}/soil`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
+  clearFarmSoil: (farmId: number) =>
+    req<void>(`/api/farms/${farmId}/soil`, { method: 'DELETE' }),
+  farmActivity: (farmId: number, days = 7, signal?: AbortSignal) =>
+    req<ActivityLog>(`/api/farms/${farmId}/activity?days=${days}`, { signal }),
+  addFarmActivity: (
+    farmId: number,
+    body: { kind: Exclude<ActivityKind, 'people'>; title: string; detail?: string; plot_id?: number | null },
+  ) =>
+    req<ActivityItem>(`/api/farms/${farmId}/activity`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  deleteFarmActivity: (farmId: number, noteId: number) =>
+    req<void>(`/api/farms/${farmId}/activity/${noteId}`, { method: 'DELETE' }),
+  farmReports: (farmId: number, signal?: AbortSignal) =>
+    req<{ reports: WeeklyReportMeta[] }>(`/api/farms/${farmId}/reports`, { signal }),
+  makeWeeklyReport: (farmId: number, week?: string) =>
+    req<WeeklyReportMeta>(`/api/farms/${farmId}/reports/weekly`, {
+      method: 'POST',
+      body: JSON.stringify(week ? { week } : {}),
+    }),
+  farmReportPdf: (farmId: number, reportId: number) =>
+    reqBlob(`/api/farms/${farmId}/reports/${reportId}/pdf`),
+  farmVideos: (farmId: number, signal?: AbortSignal) =>
+    req<{ videos: FarmVideo[] }>(`/api/farms/${farmId}/videos`, { signal }),
+  farmVideo: (farmId: number, videoId: number, signal?: AbortSignal) =>
+    req<FarmVideo>(`/api/farms/${farmId}/videos/${videoId}`, { signal }),
+  makeFarmVideo: (farmId: number, week?: string) =>
+    req<FarmVideo>(`/api/farms/${farmId}/videos`, {
+      method: 'POST',
+      body: JSON.stringify(week ? { week } : {}),
+    }),
+  farmVideoFile: (farmId: number, videoId: number) =>
+    reqBlob(`/api/farms/${farmId}/videos/${videoId}/file`),
   waterBalance: (farmId: number) => req<WaterBalance>(`/api/farms/${farmId}/water-balance`),
   forecast: (farmId: number, signal?: AbortSignal) => req<Forecast>(`/api/farms/${farmId}/forecast`, { signal }),
   jobs: (query: JobsQuery) => {

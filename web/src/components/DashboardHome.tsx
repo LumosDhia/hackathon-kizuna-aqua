@@ -3,9 +3,12 @@ import { useEffect, useState } from 'react'
 import type { Overview, User } from '../api'
 import { useDashboardResources } from '../lib/useDashboardResources'
 import type { useDevices } from '../lib/useDevices'
+import { DashboardAnimals } from './DashboardAnimals'
+import { DashboardLog } from './DashboardLog'
 import { DashboardMain } from './DashboardMain'
 import { DashboardPlants } from './DashboardPlants'
 import { DashboardSide, dashboardPanelFromHash, readDashboardTab, rememberDashboardTab, type DashboardTab } from './DashboardSide'
+import { DashboardSoil } from './DashboardSoil'
 import { FarmMap, type FilterMode } from './FarmMap'
 
 type DashboardHomeProps = {
@@ -24,7 +27,7 @@ type DashboardHomeProps = {
 
 export function DashboardHome({
   farmId, overview, refreshKey, onRefresh, search, filterMode,
-  onToggleAttention, devices, onAddPlot, createdPlotId,
+  onToggleAttention, devices, onAddPlot, createdPlotId, user,
 }: DashboardHomeProps) {
   const [tab, setTab] = useState(() => dashboardPanelFromHash() ?? readDashboardTab())
   const [selectedId, setSelectedId] = useState<number | null>(null)
@@ -103,8 +106,14 @@ export function DashboardHome({
             onDevicesRefresh={devices.refresh}
             waterSources={water.data?.sources ?? []}
           />
-        ) : (
+        ) : tab === 'plants' ? (
           <DashboardPlants plots={plots} onSelect={openPlot} />
+        ) : tab === 'animals' ? (
+          <DashboardAnimals farmId={farmId} role={role} onMutated={onRefresh} />
+        ) : tab === 'soil' ? (
+          <DashboardSoil farmId={farmId} role={role} />
+        ) : (
+          <DashboardLog farmId={farmId} role={role} user={user} plots={plots} />
         )}
       </DashboardSide>
     </div>

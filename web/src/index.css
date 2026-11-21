@@ -421,6 +421,24 @@ body {
   }
 }
 
+@keyframes aqua-brush {
+  0% { transform: translateX(-130%); }
+  100% { transform: translateX(330%); }
+}
+
+.aqua-brush {
+  width: 35%;
+  animation: aqua-brush 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aqua-brush {
+    animation: none;
+    width: 100%;
+    transform: none;
+  }
+}
+
 @media (min-width: 1024px) {
   .dashboard-main-scroll,
   .dashboard-plots-scroll {
