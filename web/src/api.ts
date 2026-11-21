@@ -268,6 +268,12 @@ export type ChatMessage = {
   content: string
 }
 
+export type ChatAttachment = {
+  name: string
+  media_type: string
+  data: string
+}
+
 export type Worker = Attribution & {
   id: number
   name: string
@@ -290,6 +296,35 @@ export type Task = Attribution & {
   created_at: string
   done_at: string | null
   completion_source?: 'web' | null
+}
+
+export type ProposedTask = {
+  worker_id: number | null
+  worker_name: string
+  plot_id: number | null
+  plot_name: string | null
+  title: string
+  details: string
+}
+
+export type ProposedChange = {
+  kind: 'change'
+  summary: string
+  danger: boolean
+  done: string
+  /** must be approved on its own, never through Approve all (pumps, messages, posts) */
+  confirm: boolean
+  /** the full text that will be sent, shown under the summary */
+  detail: string
+  /** after this time the card can no longer be approved; cards without one are treated as expired */
+  expiresAt: number
+  request: { method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; path: string; body: Record<string, unknown> | null }
+}
+
+export type ChatReply = {
+  reply: string
+  proposed_tasks?: ProposedTask[]
+  proposed_changes?: ProposedChange[]
 }
 
 export type WaterKind = 'tank' | 'well' | 'borehole' | 'rain_tank' | 'network' | 'canal'
@@ -971,6 +1006,10 @@ export function canDecide(role: string): boolean {
   return role === 'technician' || role === 'manager' || role === 'owner' || role === 'admin'
 }
 
+export function canAssignTasks(role: string): boolean {
+  return role === 'technician' || role === 'manager' || role === 'owner' || role === 'admin'
+}
+
 export function canManageWater(role: string): boolean {
   return role === 'manager' || role === 'owner' || role === 'admin'
 }
@@ -1018,7 +1057,23 @@ export const api = {
     req<{ hours: (number | null)[]; plots: number }>(`/api/farms/${farmId}/moisture-24h`, { signal }),
   decide: (plotId: number) =>
     req<DecisionResult>(`/api/plots/${plotId}/decide`, { method: 'POST' }),
+  workerChat: (messages: ChatMessage[], attachments: ChatAttachment[]) =>
+    req<ChatReply>('/api/me/chat', { method: 'POST', body: JSON.stringify({ messages, attachments }) }),
+  chat: (farmId: number, messages: ChatMessage[], attachments: ChatAttachment[]) =>
+    req<ChatReply>(`/api/farms/${farmId}/chat`, {
+      method: 'POST',
+      body: JSON.stringify({ messages, attachments }),
+    }),
   workers: (farmId: number) => req<Worker[]>(`/api/farms/${farmId}/workers`),
+  tasks: (farmId: number) => req<Task[]>(`/api/farms/${farmId}/tasks`),
+  createTask: (
+    farmId: number,
+    body: { worker_id: number; plot_id: number | null; title: string; details: string },
+  ) =>
+    req<Task>(`/api/farms/${farmId}/tasks`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   waterSources: (farmId: number, signal?: AbortSignal) =>
     req<{ sources: WaterSource[]; summary: WaterSummary }>(
       `/api/farms/${farmId}/water-sources`,

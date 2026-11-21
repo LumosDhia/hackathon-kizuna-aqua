@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   ListFilter,
   LogOut,
+  MessageCircle,
   Search,
   UserRound,
 } from 'lucide-react'
@@ -115,6 +116,13 @@ export function Shell({
           <RailGroup label={t('shell.myFarm')}>
             <RailBtn label={t('shell.dashboard')} href={VIEW_HREF.dashboard} active={screen === 'dashboard'}>
               <LayoutDashboard size={18} />
+            </RailBtn>
+            <RailBtn
+              label={t('shell.advisor')}
+              href={VIEW_HREF.chat}
+              active={screen === 'chat'}
+            >
+              <MessageCircle size={18} />
             </RailBtn>
             <RailBtn label={t('shell.water')} href={VIEW_HREF.water} active={screen === 'water'}>
               <Droplets size={18} />

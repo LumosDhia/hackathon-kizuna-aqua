@@ -11,6 +11,7 @@ import {
   type User,
 } from '../api'
 import { AddPlotDialog } from '../components/AddPlotDialog'
+import { ChatPanel } from '../components/ChatPanel'
 import { DashboardHome } from '../components/DashboardHome'
 import type { FilterMode } from '../components/FarmMap'
 import { Shell } from '../components/Shell'
@@ -118,7 +119,15 @@ export function Dashboard({
 
   let main: ReactNode
   if (shown === 'chat') {
-    main = <p className="p-6 text-sm text-ink-soft">The advisor is coming soon.</p>
+    main = (
+      <ChatPanel
+        farmId={farmId}
+        farmName={farmName}
+        role={role}
+        plots={plots}
+        loading={overview == null && (loadingFarms || loadingOverview)}
+      />
+    )
   } else if (shown === 'water') {
     main = <WaterPanel farmId={farmId} role={role} account={user} />
   } else if (shown === 'devices') {
