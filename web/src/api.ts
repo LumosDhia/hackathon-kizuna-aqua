@@ -312,6 +312,28 @@ export type LivestockList = {
   species: LivestockSpecies[]
 }
 
+export type FarmAnimalPlace = Attribution & {
+  herd_id: number
+  place: string
+  count: number
+  /** where the farmer drew this herd's pen on their drawing (longer side of the drawing = 1); null when not drawn */
+  box?: PlotBox | null
+}
+
+export type FarmAnimalGroup = EstimateBasis & {
+  species: string
+  label: string
+  total: number
+  litres_per_day: number
+  places: FarmAnimalPlace[]
+}
+
+export type FarmAnimals = {
+  groups: FarmAnimalGroup[]
+  total_animals: number
+  places: string[]
+}
+
 export type WaterBalanceHorizon = {
   days: number
   crops_l: number
