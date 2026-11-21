@@ -1,4 +1,4 @@
-import { t } from '../i18n'
+import { t, countLabel } from '../i18n'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
   CloudSun,
@@ -10,6 +10,7 @@ import {
   LogOut,
   MessageCircle,
   Search,
+  Store,
   UserRound,
 } from 'lucide-react'
 import type { User } from '../api'
@@ -48,6 +49,7 @@ export function Shell({
   user,
   role,
   onLogout,
+  marketBadge = 0,
   mode = 'farm',
   onAbout,
   children,
@@ -139,6 +141,23 @@ export function Shell({
               </RailBtn>
             ) : null}
           </RailGroup>
+          {workOnly ? null : (
+          <RailGroup label={t('shell.community')} padded>
+            <RailBtn
+              label={t('shell.market')}
+              href={VIEW_HREF.market}
+              active={screen === 'market'}
+              badge={marketBadge}
+              badgeText={
+                marketBadge > 0
+                  ? countLabel('market.newInquiries', marketBadge)
+                  : undefined
+              }
+            >
+              <Store size={18} />
+            </RailBtn>
+          </RailGroup>
+          )}
             </>
           <div className="hidden flex-1 lg:block" />
           <RailBtn label={t('shell.logout')} onClick={onLogout}>

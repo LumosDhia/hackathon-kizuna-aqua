@@ -18,6 +18,7 @@ import { Shell } from '../components/Shell'
 import { DevicesPanel } from '../components/DevicesPanel'
 import { WaterPanel } from '../components/WaterPanel'
 import { WeatherPanel } from '../components/WeatherPanel'
+import { MarketPanel } from '../components/MarketPanel'
 import { pinnedFarmId, workspaceView } from '../lib/farmWorkspace'
 import { useDashboardPoll } from '../lib/useDashboardPoll'
 import { useDevices } from '../lib/useDevices'
@@ -134,6 +135,16 @@ export function Dashboard({
     main = <DevicesPanel farmId={farmId} role={role} plots={plots} />
   } else if (shown === 'weather') {
     main = <WeatherPanel farmId={farmId} />
+  } else if (shown === 'market') {
+    main = (
+      <MarketPanel
+        farmId={farmId}
+        role={role}
+        farmLat={farmRecord?.lat ?? null}
+        farmLon={farmRecord?.lon ?? null}
+        farmRegion={farmRecord?.region ?? ''}
+      />
+    )
   } else {
     main = (
       <div className="flex h-full min-h-0 flex-col">

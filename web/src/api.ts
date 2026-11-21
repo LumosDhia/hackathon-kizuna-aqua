@@ -107,6 +107,28 @@ export type Profile = Attribution & {
   updated_at: string
 }
 
+export type PublicWorkAt = Attribution & {
+  demo?: boolean
+  farm: string
+  title: string
+  kind: EngagementKind
+}
+
+export type PublicVerifiedWork = Attribution & {
+  demo?: boolean
+  farm: string
+  title: string
+  kind: EngagementKind
+  start_date: string | null
+  end_date: string | null
+  note: string
+}
+
+export type PublicProfile = Profile & {
+  works_at: PublicWorkAt[]
+  verified_work: PublicVerifiedWork[]
+}
+
 export type Engagement = Attribution & {
   id: number
   title: string
@@ -121,6 +143,29 @@ export type Engagement = Attribution & {
   upgraded_from_id: number | null
   farm: FarmIdentity & { region: string }
   worker?: { id: number; name: string; photo?: string | null }
+}
+
+export type ReportReason = 'scam' | 'no_show' | 'unsafe' | 'harassment' | 'other'
+export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed'
+
+export type Report = Attribution & {
+  demo?: boolean
+  id: number
+  reason: ReportReason
+  details: string
+  status: ReportStatus
+  engagement_id: number | null
+  created_at: string
+  resolved_at: string | null
+  target: { id: number; name: string }
+  admin_note?: string
+}
+
+export type ReportBody = {
+  target_user_id: number
+  reason: ReportReason
+  details: string
+  engagement_id?: number | null
 }
 
 export type PlotWrite = {
@@ -584,6 +629,107 @@ export type WaterBalance = EstimateBasis & {
   notes: string[]
 }
 
+export type MarketPriceMode = 'fixed' | 'free' | 'negotiable'
+export type MarketFulfilment = 'pickup' | 'delivery' | 'both'
+export type MarketListingStatus = 'active' | 'paused' | 'closed'
+export type MarketInquiryStatus = 'new' | 'read' | 'accepted' | 'declined'
+export type MarketSort = 'newest' | 'price' | 'distance' | 'volume'
+
+export type MarketGovernorate = {
+  name: string
+  lat: number
+  lon: number
+}
+
+export type MarketMeta = {
+  governorates: MarketGovernorate[]
+  sources: string[]
+}
+
+export type MarketInquiry = Attribution & {
+  demo?: boolean
+  id: number
+  listing_id: number
+  listing_title: string
+  message: string
+  status: MarketInquiryStatus
+  created_at: string
+  farm_name?: string
+  sender?: { id: number; name: string; email: string }
+}
+
+export type MarketListing = Attribution & EstimateBasis & {
+  id: number
+  title: string
+  description: string
+  litres_available: number
+  price_mode: MarketPriceMode
+  price_per_m3: number | null
+  water_source: WaterKind
+  quality_notes: string
+  fulfilment: MarketFulfilment
+  delivery_radius_km: number | null
+  available_from: string | null
+  available_until: string | null
+  governorate: string
+  address_text: string
+  lat: number | null
+  lon: number | null
+  photos: string[]
+  status: MarketListingStatus
+  farm: FarmIdentity & { region: string }
+  distance_km: number | null
+  is_mine: boolean
+  created_at: string
+  updated_at: string
+  inquiry_count?: number
+  new_inquiries?: number
+  my_inquiry?: MarketInquiry | null
+}
+
+export type MarketListingBody = {
+  title: string
+  description: string
+  litres_available: number
+  price_mode: MarketPriceMode
+  price_per_m3: number | null
+  water_source: WaterKind
+  quality_notes: string
+  fulfilment: MarketFulfilment
+  delivery_radius_km: number | null
+  available_from: string | null
+  available_until: string | null
+  governorate: string
+  address_text: string
+  lat: number | null
+  lon: number | null
+  photos: string[]
+  status: MarketListingStatus
+}
+
+export type MarketListingsPage = {
+  total: number
+  items: MarketListing[]
+}
+
+export type MarketPhoto = {
+  filename: string
+  url: string
+}
+
+export type MarketListingsQuery = {
+  q?: string
+  governorate?: string
+  fulfilment?: 'pickup' | 'delivery'
+  source?: string
+  max_price?: number
+  min_litres?: number
+  sort?: MarketSort
+  near_farm_id?: number
+  limit?: number
+  offset?: number
+}
+
 export type JobKind = 'task' | 'period' | 'long_term'
 export type JobPayMode = 'fixed' | 'negotiable'
 export type JobPayUnit = 'hour' | 'day' | 'task' | 'week' | 'month'
@@ -628,6 +774,23 @@ export type Job = Attribution & EstimateBasis & {
   application_count?: number
   pending_applications?: number
   my_application?: JobApplication | null
+}
+
+export type JobBody = {
+  title: string
+  description: string
+  kind: JobKind
+  start_date: string | null
+  end_date: string | null
+  pay_mode: JobPayMode
+  pay_amount: number | null
+  pay_unit: JobPayUnit | null
+  workers_needed: number
+  skills: string[]
+  governorate: string
+  address_text: string
+  status: JobStatus
+  radius_km: number | null
 }
 
 export type JobsPage = {
@@ -1163,6 +1326,7 @@ export const api = {
     }),
   me: () => req<User>('/api/auth/me'),
   myCv: () => req<MyCv>('/api/cv/me'),
+  publicProfile: (userId: number) => req<PublicProfile>(`/api/profiles/${userId}`),
   farms: () => req<Farm[]>('/api/farms'),
   farm: (id: number) => req<Farm>(`/api/farms/${id}`),
   createPlot: (farmId: number, body: PlotWrite) =>
@@ -1279,6 +1443,58 @@ export const api = {
     reqBlob(`/api/farms/${farmId}/videos/${videoId}/file`),
   waterBalance: (farmId: number) => req<WaterBalance>(`/api/farms/${farmId}/water-balance`),
   forecast: (farmId: number, signal?: AbortSignal) => req<Forecast>(`/api/farms/${farmId}/forecast`, { signal }),
+  marketMeta: () => req<MarketMeta>('/api/market/meta'),
+  marketListings: (query: MarketListingsQuery) => {
+    const q = new URLSearchParams()
+    if (query.q) q.set('q', query.q)
+    if (query.governorate) q.set('governorate', query.governorate)
+    if (query.fulfilment) q.set('fulfilment', query.fulfilment)
+    if (query.source) q.set('source', query.source)
+    if (query.max_price != null) q.set('max_price', String(query.max_price))
+    if (query.min_litres != null) q.set('min_litres', String(query.min_litres))
+    if (query.sort) q.set('sort', query.sort)
+    if (query.near_farm_id != null) q.set('near_farm_id', String(query.near_farm_id))
+    q.set('limit', String(query.limit ?? 24))
+    q.set('offset', String(query.offset ?? 0))
+    return req<MarketListingsPage>(`/api/market/listings?${q.toString()}`)
+  },
+  marketListing: (id: number, nearFarmId?: number) => {
+    const q =
+      nearFarmId != null ? `?near_farm_id=${encodeURIComponent(String(nearFarmId))}` : ''
+    return req<MarketListing>(`/api/market/listings/${id}${q}`)
+  },
+  sendMarketInquiry: (id: number, message: string) =>
+    req<MarketInquiry>(`/api/market/listings/${id}/inquiries`, {
+      method: 'POST',
+      body: JSON.stringify({ message }),
+    }),
+  myMarketInquiries: () => req<MarketInquiry[]>('/api/market/my-inquiries'),
+  farmMarketListings: (farmId: number) =>
+    req<MarketListing[]>(`/api/farms/${farmId}/market/listings`),
+  createMarketListing: (farmId: number, body: MarketListingBody) =>
+    req<MarketListing>(`/api/farms/${farmId}/market/listings`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateMarketListing: (farmId: number, id: number, body: MarketListingBody) =>
+    req<MarketListing>(`/api/farms/${farmId}/market/listings/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  deleteMarketListing: (farmId: number, id: number) =>
+    req<void>(`/api/farms/${farmId}/market/listings/${id}`, { method: 'DELETE' }),
+  uploadMarketPhoto: (farmId: number, data: string) =>
+    req<MarketPhoto>(`/api/farms/${farmId}/market/photos`, {
+      method: 'POST',
+      body: JSON.stringify({ data }),
+    }),
+  farmMarketInquiries: (farmId: number) =>
+    req<MarketInquiry[]>(`/api/farms/${farmId}/market/inquiries`),
+  updateMarketInquiry: (id: number, status: Exclude<MarketInquiryStatus, 'new'>) =>
+    req<MarketInquiry>(`/api/market/inquiries/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
   jobs: (query: JobsQuery) => {
     const q = new URLSearchParams()
     if (query.q) q.set('q', query.q)
@@ -1290,6 +1506,8 @@ export const api = {
     q.set('offset', String(query.offset ?? 0))
     return req<JobsPage>(`/api/jobs?${q.toString()}`)
   },
+  createReport: (body: ReportBody) =>
+    req<Report>('/api/reports', { method: 'POST', body: JSON.stringify(body) }),
   boardAddress: (farmId: number) => req<{ url: string | null }>(`/api/farms/${farmId}/board-address`),
   devices: (farmId: number, live = false) => req<Device[]>(`/api/farms/${farmId}/devices${live ? '?live=true' : ''}`),
   createDevice: (farmId: number, body: DeviceWrite) =>

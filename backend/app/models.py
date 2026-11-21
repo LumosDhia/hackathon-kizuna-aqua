@@ -85,6 +85,14 @@ def latest_readings(db, plot_ids, *, with_moisture: bool = False) -> dict:
     return {r.plot_id: r for r in rows}
 
 
+def attributed(entity, via=None) -> tuple:
+    """Load options so a whole list fetches its "added by / edited by" people in one query each, not one per row."""
+    base = via if via is not None else None
+    if base is None:
+        return (selectinload(entity.created_by), selectinload(entity.last_editor))
+    return (base.selectinload(entity.created_by), base.selectinload(entity.last_editor))
+
+
 def entered(user: "User", role: str | None = None) -> dict[str, "User | str"]:
     return {"created_by": user, "created_by_role": role or user.role}
 
@@ -464,6 +472,24 @@ class Message(Attribution, Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     sender: Mapped["User"] = relationship(foreign_keys=[sender_id])
+
+
+class Report(Attribution, Base):
+    _legacy_actor = "reporter"
+    """A report to Aqua about a person, reviewed by an admin."""
+    __tablename__ = "reports"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reporter_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    target_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    engagement_id: Mapped[int | None] = mapped_column(ForeignKey("engagements.id"), nullable=True)
+    reason: Mapped[str] = mapped_column(String(12))                                  # scam | no_show | unsafe | harassment | other
+    details: Mapped[str] = mapped_column(String(1500))
+    status: Mapped[str] = mapped_column(String(10), default="open")                 # open | reviewing | resolved | dismissed
+    admin_note: Mapped[str] = mapped_column(String(1000), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    reporter: Mapped["User"] = relationship(foreign_keys=[reporter_id])
+    target: Mapped["User"] = relationship(foreign_keys=[target_id])
 
 
 class FarmSoil(Attribution, Base):
