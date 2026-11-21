@@ -12,6 +12,7 @@ import {
 } from '../api'
 import { AddPlotDialog } from '../components/AddPlotDialog'
 import { DashboardHome } from '../components/DashboardHome'
+import type { FilterMode } from '../components/FarmMap'
 import { Shell } from '../components/Shell'
 import { DevicesPanel } from '../components/DevicesPanel'
 import { WaterPanel } from '../components/WaterPanel'
@@ -46,7 +47,7 @@ export function Dashboard({
   const [farmError, setFarmError] = useState('')
   const [overviewFailure, setOverviewFailure] = useState<{ farmId: number; message: string } | null>(null)
   const [search, setSearch] = useState('')
-  const [filterMode, setFilterMode] = useState<'all' | 'attention'>('all')
+  const [filterMode, setFilterMode] = useState<FilterMode>('all')
   const [addOpen, setAddOpen] = useState(false)
   const [createdPlotId, setCreatedPlotId] = useState<number | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)

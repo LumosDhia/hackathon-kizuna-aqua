@@ -6,6 +6,7 @@ import type { useDevices } from '../lib/useDevices'
 import { DashboardMain } from './DashboardMain'
 import { DashboardPlants } from './DashboardPlants'
 import { DashboardSide, dashboardPanelFromHash, readDashboardTab, rememberDashboardTab, type DashboardTab } from './DashboardSide'
+import { FarmMap, type FilterMode } from './FarmMap'
 
 type DashboardHomeProps = {
   farmId: number
@@ -13,7 +14,7 @@ type DashboardHomeProps = {
   refreshKey: number
   onRefresh: () => void
   search: string
-  filterMode: 'all' | 'attention'
+  filterMode: FilterMode
   onToggleAttention: () => void
   devices: ReturnType<typeof useDevices>
   onAddPlot?: () => void
@@ -26,8 +27,8 @@ export function DashboardHome({
   onToggleAttention, devices, onAddPlot, createdPlotId,
 }: DashboardHomeProps) {
   const [tab, setTab] = useState(() => dashboardPanelFromHash() ?? readDashboardTab())
-  const [, setSelectedId] = useState<number | null>(null)
-  const { plots } = overview
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const { plots, my_role: role } = overview
   const { forecast, water, history } = useDashboardResources(farmId, plots, refreshKey)
   const failed = [
     forecast.failed ? 'weather' : '',
@@ -87,9 +88,24 @@ export function DashboardHome({
         onRefresh={onRefresh}
       />
       <DashboardSide active={tab} onChange={changeTab}>
-        {tab === 'map' || tab === 'plants' ? (
+        {tab === 'map' ? (
+          <FarmMap
+            plots={plots}
+            role={role}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            search={search}
+            filterMode={filterMode}
+            onAddPlot={onAddPlot}
+            onRefresh={onRefresh}
+            farmId={farmId}
+            devices={devices.devices}
+            onDevicesRefresh={devices.refresh}
+            waterSources={water.data?.sources ?? []}
+          />
+        ) : (
           <DashboardPlants plots={plots} onSelect={openPlot} />
-        ) : null}
+        )}
       </DashboardSide>
     </div>
   )

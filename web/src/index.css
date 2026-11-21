@@ -218,6 +218,10 @@ body {
   box-shadow: 0 0 10px rgb(124 176 105 / 0.45);
 }
 
+.bg-ochre-teal {
+  background-image: linear-gradient(to right, var(--color-ochre), var(--color-teal));
+}
+
 @container (max-height: 11rem) {
   [data-card-extra] {
     display: none;

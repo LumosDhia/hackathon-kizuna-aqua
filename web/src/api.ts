@@ -27,6 +27,19 @@ export type DecisionAction = 'irrigate' | 'light' | 'wait' | 'skip'
 export type SoilType = 'sand' | 'sandy_loam' | 'loam' | 'clay_loam' | 'clay'
 export type Irrigation = 'drip' | 'sprinkler' | 'flood'
 export type WaterVerdictStatus = 'ok' | 'tight' | 'short' | 'no_sources'
+export type LivestockSpeciesId =
+  | 'dairy_cow'
+  | 'beef_cattle'
+  | 'sheep'
+  | 'goat'
+  | 'horse'
+  | 'donkey'
+  | 'camel'
+  | 'pig'
+  | 'chicken'
+  | 'turkey'
+  | 'rabbit'
+
 export function isSoilType(value: string): value is SoilType {
   return (
     value === 'sand' ||
@@ -39,6 +52,22 @@ export function isSoilType(value: string): value is SoilType {
 
 export function isIrrigation(value: string): value is Irrigation {
   return value === 'drip' || value === 'sprinkler' || value === 'flood'
+}
+
+export function isLivestockSpeciesId(value: string): value is LivestockSpeciesId {
+  return (
+    value === 'dairy_cow' ||
+    value === 'beef_cattle' ||
+    value === 'sheep' ||
+    value === 'goat' ||
+    value === 'horse' ||
+    value === 'donkey' ||
+    value === 'camel' ||
+    value === 'pig' ||
+    value === 'chicken' ||
+    value === 'turkey' ||
+    value === 'rabbit'
+  )
 }
 
 export type AccountType = 'farmer' | 'worker'
@@ -982,6 +1011,7 @@ export const api = {
     req<{ hours: (number | null)[]; plots: number }>(`/api/farms/${farmId}/moisture-24h`, { signal }),
   decide: (plotId: number) =>
     req<DecisionResult>(`/api/plots/${plotId}/decide`, { method: 'POST' }),
+  workers: (farmId: number) => req<Worker[]>(`/api/farms/${farmId}/workers`),
   waterSources: (farmId: number, signal?: AbortSignal) =>
     req<{ sources: WaterSource[]; summary: WaterSummary }>(
       `/api/farms/${farmId}/water-sources`,
@@ -1005,6 +1035,7 @@ export const api = {
   deleteWaterSource: (farmId: number, id: number) =>
     req<void>(`/api/farms/${farmId}/water-sources/${id}`, { method: 'DELETE' }),
   livestock: (farmId: number) => req<LivestockList>(`/api/farms/${farmId}/livestock`),
+  farmAnimals: (farmId: number) => req<FarmAnimals>(`/api/farms/${farmId}/animals`),
   createLivestock: (farmId: number, body: { species: string; count: number; place?: string }) =>
     req<LivestockHerd>(`/api/farms/${farmId}/livestock`, {
       method: 'POST',
