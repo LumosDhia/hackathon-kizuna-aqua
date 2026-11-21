@@ -1,6 +1,7 @@
 import { t } from '../i18n'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
+  CloudSun,
   Info,
   LayoutDashboard,
   ListFilter,
@@ -112,6 +113,9 @@ export function Shell({
           <RailGroup label={t('shell.myFarm')}>
             <RailBtn label={t('shell.dashboard')} href={VIEW_HREF.dashboard} active={screen === 'dashboard'}>
               <LayoutDashboard size={18} />
+            </RailBtn>
+            <RailBtn label={t('shell.weather')} href={VIEW_HREF.weather} active={screen === 'weather'}>
+              <CloudSun size={18} />
             </RailBtn>
             {workOnly ? (
               <RailBtn label={t('shell.profile')} href={VIEW_HREF.profile} active={screen === 'profile'}>

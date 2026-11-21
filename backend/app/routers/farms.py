@@ -11,6 +11,7 @@ from ..decision import decide
 from ..farm_access import demo_mode, visible_farms
 from ..geo import GOVERNORATES
 from ..rbac import check, current_user, plot_or_404
+from ..weather import forecast
 
 router = APIRouter(prefix="/api", tags=["farms"])
 
@@ -214,7 +215,7 @@ def _plot_status(plot: models.Plot, last: models.Reading | None, rain_prob: floa
 def farm_overview(farm_id: int, user: models.User = Depends(current_user), db: Session = Depends(get_db)):
     role = check(db, user, farm_id, "farm:read")
     farm = db.get(models.Farm, farm_id)
-    weather: dict = {}  # TODO plug the forecast in
+    weather = forecast(*farm.weather_location)
     rain = weather.get("rain_prob")
     plots = []
     latest = models.latest_readings(db, [p.id for p in farm.plots])

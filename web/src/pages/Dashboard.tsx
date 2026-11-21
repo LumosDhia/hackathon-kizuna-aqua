@@ -13,6 +13,7 @@ import {
 import { AddPlotDialog } from '../components/AddPlotDialog'
 import { DashboardHome } from '../components/DashboardHome'
 import { Shell } from '../components/Shell'
+import { WeatherPanel } from '../components/WeatherPanel'
 import { pinnedFarmId, workspaceView } from '../lib/farmWorkspace'
 import { useDashboardPoll } from '../lib/useDashboardPoll'
 import { useView } from '../lib/view'
@@ -112,6 +113,8 @@ export function Dashboard({
   let main: ReactNode
   if (shown === 'chat') {
     main = <p className="p-6 text-sm text-ink-soft">The advisor is coming soon.</p>
+  } else if (shown === 'weather') {
+    main = <WeatherPanel farmId={farmId} />
   } else {
     main = (
       <div className="flex h-full min-h-0 flex-col">
