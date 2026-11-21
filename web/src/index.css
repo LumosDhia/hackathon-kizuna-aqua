@@ -1,0 +1,201 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #f6f1e4;
+  --color-cream-deep: #ebe4d2;
+  --color-paper: #faf6eb;
+  --color-forest: #1b4d3e;
+  --color-forest-deep: #0f3329;
+  --color-forest-mid: #24604e;
+  --color-teal: #2f7a6b;
+  --color-teal-mid: #4a9b88;
+  --color-leaf: #7cb069;
+  --color-leaf-soft: #b7d4a8;
+  --color-ochre: #d4a054;
+  --color-ochre-soft: #e8c58a;
+  --color-hanko: #c23b2e;
+  --color-ink: #241f1a;
+  --color-ink-soft: #5c574e;
+  --color-white: #fffcf6;
+  --color-line: rgb(27 77 62 / 0.12);
+  --color-tank: #e07a3d;
+  --color-mute: #8a8478;
+  --font-sans: "Zen Kaku Gothic New", "Noto Sans", ui-sans-serif, sans-serif;
+  --font-serif: "Shippori Mincho", "Noto Serif JP", ui-serif, serif;
+  --shadow-shell: 0 18px 40px rgb(15 51 41 / 0.12);
+  --radius-shell: 2rem;
+  --radius-card: 1.25rem;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  background-color: var(--color-cream);
+  background-image:
+    radial-gradient(circle at 18% 12%, rgb(180 160 120 / 0.07), transparent 42%),
+    radial-gradient(circle at 86% 70%, rgb(120 150 130 / 0.06), transparent 46%),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgb(139 119 80 / 0.018) 2px,
+      rgb(139 119 80 / 0.018) 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 3px,
+      rgb(139 119 80 / 0.014) 3px,
+      rgb(139 119 80 / 0.014) 4px
+    );
+  line-height: 1.5;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 3px;
+}
+
+/* headings and regions focused by code on page change (for screen readers) show no box */
+[tabindex='-1']:focus,
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
+/* login rows show focus with a forest label, warm tint, and a 1px forest line — no outline box */
+@container (max-height: 11rem) {
+  [data-card-extra] {
+    display: none;
+  }
+}
+
+@container (max-height: 8.25rem) {
+  [data-card-link] {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 800px) {
+  [data-card-extra] {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 720px) {
+  [data-card-link] {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Calm motion: cards rise in softly, lift a touch on hover, the logo breathes. */
+@keyframes calm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes calm-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [class~='rounded-card'],
+  .grid > [class~='rounded-xl'] {
+    animation: calm-rise 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+  .grid > :nth-child(2) { animation-delay: 70ms; }
+  .grid > :nth-child(3) { animation-delay: 140ms; }
+  .grid > :nth-child(4) { animation-delay: 210ms; }
+  [class~='rounded-card'],
+  [class~='rounded-xl'] {
+    transition: transform 0.35s ease, box-shadow 0.35s ease;
+  }
+  [class~='rounded-card']:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px -14px rgba(27, 77, 62, 0.35);
+  }
+  a[aria-label='Aqua home page'] svg {
+    animation: calm-breathe 6s ease-in-out infinite;
+  }
+}
+
+:lang(ar) {
+  --font-sans: "Noto Sans Arabic", "Zen Kaku Gothic New", ui-sans-serif, sans-serif;
+  --font-serif: "Noto Sans Arabic", "Shippori Mincho", ui-serif, serif;
+}
+
+html[lang="ar"] body,
+[lang="ar"] button {
+  font-family: var(--font-sans);
+}
+
+html[lang="ar"] body,
+html[lang="ar"] :is(button, input, select, textarea, label, h1, h2, h3, h4, p) {
+  line-height: 1.55;
+}
+
+html[lang="ar"] :where(body, body *) {
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  font-style: normal !important;
+}
+
+html:is([lang="ar"], [lang="ja"]) body {
+  overflow-wrap: anywhere;
+}
+
+html:is([lang="ar"], [lang="ja"]) :is(.flex, .grid) > :not(svg) {
+  min-inline-size: 0;
+}
+
+html[lang="ja"] body {
+  line-break: strict;
+  line-height: 1.5;
+}
+
+html:is([lang="ar"], [lang="ja"]) :is(input, select, textarea) {
+  max-inline-size: 100%;
+}
+
+html[dir="rtl"] :is(input[type="email"], input[type="tel"], input[type="number"], input[type="url"]) {
+  direction: ltr;
+  text-align: right;
+}
+
