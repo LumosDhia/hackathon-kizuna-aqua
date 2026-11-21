@@ -9,7 +9,7 @@ from fastapi.responses import RedirectResponse
 
 from .config import settings
 from .db import init_schema
-from .routers import auth, farms
+from .routers import auth, farms, readings
 
 init_schema()
 
@@ -25,6 +25,7 @@ app.add_middleware(
 )
 app.include_router(auth.router)
 app.include_router(farms.router)
+app.include_router(readings.router)
 
 
 @app.get("/health")
