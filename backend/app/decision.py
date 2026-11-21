@@ -12,7 +12,7 @@ def decide(soil_moisture: float | None, crop: str, area_m2: float, weather: dict
 
     if soil_moisture >= target:
         return {"action": "skip", "why": f"Soil {soil_moisture:.0f}% is above the {target}% target.", "litres_saved": 0}
-    if rain >= 60:
+    if rain is not None and rain >= 60:
         return {"action": "wait", "why": f"Soil is dry ({soil_moisture:.0f}% vs {target}%) but rain is likely ({rain:.0f}%).", "litres_saved": full}
     if (wind is not None and wind > 35) or (temp is not None and temp > 40):
         return {"action": "wait", "why": "Strong wind or extreme heat, irrigate early morning or evening.", "litres_saved": 0}
