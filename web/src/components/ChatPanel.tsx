@@ -281,8 +281,8 @@ export function ChatPanel({ farmId, farmName, role, plots, loading, worker = fal
     const my = seqRef.current
     try {
       const data = worker
-        ? await api.workerChat(history, attachments)
-        : await api.chat(targetFarm, history, attachments)
+        ? await api.workerChat(history.slice(-20), attachments)
+        : await api.chat(targetFarm, history.slice(-20), attachments)
       if (my !== seqRef.current) return
       const proposed = parseProposedTasks(data.proposed_tasks)
       const reply: ChatLine = {
