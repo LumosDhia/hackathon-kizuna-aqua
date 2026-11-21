@@ -5,6 +5,7 @@ import {
   ApiError,
   api,
   canAddPlot,
+  canEditFarm,
   type Farm,
   type Overview,
   type Role,
@@ -12,6 +13,7 @@ import {
 } from '../api'
 import { AddPlotDialog } from '../components/AddPlotDialog'
 import { ChatPanel } from '../components/ChatPanel'
+import { AboutFarmDialog } from '../components/onboarding/AboutFarmDialog'
 import { DashboardHome } from '../components/DashboardHome'
 import type { FilterMode } from '../components/FarmMap'
 import { Shell } from '../components/Shell'
@@ -22,6 +24,7 @@ import { MarketPanel } from '../components/MarketPanel'
 import { JobsPanel } from '../components/JobsPanel'
 import { WorkersPanel } from '../components/WorkersPanel'
 import { pinnedFarmId, workspaceView } from '../lib/farmWorkspace'
+import { getPreferredFarm } from '../lib/onboarding'
 import { useDashboardPoll } from '../lib/useDashboardPoll'
 import { useDevices } from '../lib/useDevices'
 import { useView } from '../lib/view'
@@ -55,6 +58,7 @@ export function Dashboard({
   const [addOpen, setAddOpen] = useState(false)
   const [createdPlotId, setCreatedPlotId] = useState<number | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
+  const [aboutOpen, setAboutOpen] = useState(false)
 
   const refresh = useCallback(() => setRefreshKey((n) => n + 1), [])
 
@@ -64,7 +68,7 @@ export function Dashboard({
       const list = await api.farms()
       setFarms(list)
       setFarmId((prev) =>
-        pinnedFarmId(list, user, prev, initialFarmId),
+        pinnedFarmId(list, user, prev, initialFarmId ?? getPreferredFarm(user.id)),
       )
     } catch (e) {
       setFarmError(e instanceof ApiError ? e.message : t('farm.loadFarmsError'))
@@ -97,6 +101,7 @@ export function Dashboard({
   }, [shown])
 
   useEffect(() => {
+    setAboutOpen(false)
     setAddOpen(false)
     setCreatedPlotId(null)
   }, [farmId])
@@ -119,6 +124,12 @@ export function Dashboard({
 
   const showEmpty = !loadingFarms && farms.length === 0 && !error
 
+  const farmAbout = farms.find((f) => f.id === farmId)
+  const owner = canEditFarm(role)
+  const showAbout =
+    farmId != null &&
+    !showEmpty &&
+    (owner || Boolean(farmAbout?.region) || farmAbout?.area_m2 != null || Boolean(farmAbout?.description.trim()) || Boolean(farmAbout?.has_sketch))
 
   let main: ReactNode
   if (shown === 'chat') {
@@ -232,8 +243,30 @@ export function Dashboard({
       role={role}
       onLogout={onLogout}
       onUser={onUser}
+      onAbout={showAbout ? () => setAboutOpen(true) : undefined}
     >
       {main}
+      {farmId != null && showAbout ? (
+        <AboutFarmDialog
+          open={aboutOpen}
+          farmId={farmId}
+          description={farmAbout?.description ?? ''}
+          governorate={farmAbout?.region ?? ''}
+          areaM2={farmAbout?.area_m2 ?? null}
+          hasSketch={Boolean(farmAbout?.has_sketch)}
+          canEdit={owner}
+          onClose={() => setAboutOpen(false)}
+          onUpdated={(next) => {
+            setFarms((list) =>
+              list.map((f) =>
+                f.id === farmId
+                  ? { ...f, description: next.description, has_sketch: next.has_sketch }
+                  : f,
+              ),
+            )
+          }}
+        />
+      ) : null}
     </Shell>
   )
 }

@@ -10,7 +10,7 @@ from fastapi.responses import RedirectResponse
 from . import bridge
 from .config import settings
 from .db import init_schema
-from .routers import auth, chat, devices, discovery, engagements, farmlife, farms, jobs, market, profiles, readings, water, weather, workers
+from .routers import auth, chat, devices, discovery, engagements, farmlife, farms, jobs, market, onboarding, profiles, readings, water, weather, workers
 
 init_schema()
 
@@ -47,6 +47,7 @@ app.include_router(market.router)
 app.include_router(jobs.router)
 app.include_router(devices.router)
 app.include_router(profiles.router)
+app.include_router(onboarding.router)
 app.include_router(discovery.router)
 app.include_router(engagements.router)
 app.include_router(farmlife.router)

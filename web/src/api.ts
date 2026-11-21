@@ -151,6 +151,33 @@ export type Engagement = Attribution & {
   worker?: { id: number; name: string; photo?: string | null }
 }
 
+export type WorkerHomeApplications = {
+  pending: number | null
+  accepted: number | null
+  declined: number | null
+  total: number | null
+}
+
+export type WorkerHomeProfile = Attribution & {
+  demo?: boolean
+  complete: boolean
+  has_location: boolean
+  visibility: ProfileVisibility
+  has_cv: boolean
+}
+
+export type WorkerHome = {
+  account_type: AccountType
+  name: string
+  active_work: Engagement[]
+  past_work_count: number | null
+  applications: WorkerHomeApplications
+  opportunities_nearby: number | null
+  unread_messages: number | null
+  profile: WorkerHomeProfile
+  has_farm: boolean
+}
+
 export type ReportReason = 'scam' | 'no_show' | 'unsafe' | 'harassment' | 'other'
 export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed'
 
@@ -505,6 +532,75 @@ export type WorkerPlot = {
 }
 
 export type WaterKind = 'tank' | 'well' | 'borehole' | 'rain_tank' | 'network' | 'canal'
+
+export type OnboardingPlot = {
+  name?: string
+  crop: string
+  area_m2: number
+  irrigation: Irrigation | ''
+  soil_type: SoilType | ''
+  box?: PlotBox
+}
+
+export type SketchRead = {
+  source: 'drawing' | 'description'
+  ok: boolean
+  reason: string
+  plots: {
+    label: string
+    crop: string | null
+    crop_confidence: 'high' | 'low'
+    share: number | null
+    box: PlotBox | null
+  }[]
+  animals: { species: LivestockSpeciesId; count: number; box?: PlotBox | null }[]
+  notes: string[]
+}
+
+export type OnboardingSource = {
+  kind: WaterKind
+  name?: string
+  capacity_l?: number | null
+  level_l?: number | null
+  refill_l_per_day?: number | null
+}
+
+export type OnboardingHerd = {
+  species: LivestockSpeciesId
+  count: number
+  place?: string
+  box?: PlotBox
+}
+
+export type OnboardingFarmerBody = {
+  farm: { name: string; governorate: string; description?: string; area_m2?: number | null }
+  draft_key?: string
+  sketch?: string
+  plots: OnboardingPlot[]
+  water_sources: OnboardingSource[]
+  livestock: OnboardingHerd[]
+}
+
+export type OnboardingFarmerResult = {
+  farm_id: number
+  name: string
+  governorate: string
+  area_m2: number | null
+  planted_area_m2: number
+  animal_count: number
+  plots: number
+  water_sources: number
+  animals: number
+}
+
+export type FarmAbout = {
+  description: string
+  has_sketch: boolean
+}
+
+export type AiStatus = {
+  configured: boolean
+}
 
 export type WaterSource = Attribution & EstimateBasis & {
   id: number
@@ -999,6 +1095,25 @@ export type MyCv = PublicCv & {
   file_type?: string | null
 }
 
+export type CvProposal = {
+  proposed: CvData
+  understood: string
+  unsure: string[]
+  changes: string
+}
+
+export type CvFileInfo = {
+  has_file: true
+  file_name: string
+  file_type: string
+}
+
+export type CvApplyResult = {
+  skills: string[]
+  languages: string[]
+  headline: string
+}
+
 export type ActuatorKind = 'pump' | 'valve' | 'light' | 'fan' | 'relay'
 export type ActuatorState = 'on' | 'off'
 export type DeviceCommandAction = 'on' | 'off'
@@ -1433,6 +1548,10 @@ async function reqBlob(path: string): Promise<Blob> {
   return r.blob()
 }
 
+export function canEditFarm(role: string): boolean {
+  return role === 'owner' || role === 'admin'
+}
+
 export function canAddPlot(role: string): boolean {
   return role === 'manager' || role === 'owner' || role === 'admin'
 }
@@ -1473,14 +1592,120 @@ export function canControlDevices(role: string): boolean {
   return role === 'technician' || role === 'manager' || role === 'owner' || role === 'admin'
 }
 
+type WorkerHomeWireProfile = Partial<WorkerHomeProfile> & {
+  name?: string
+  account_type?: AccountType
+  governorate?: string
+  farm_count?: number
+  complete?: boolean
+  visibility?: ProfileVisibility
+}
+
+type WorkerHomeWire = {
+  account_type?: AccountType
+  name?: string
+  active_work?: Engagement[]
+  past_work_count?: number
+  applications?: Partial<WorkerHomeApplications>
+  opportunities_nearby?: number | null
+  unread_messages?: number
+  profile?: WorkerHomeWireProfile
+  has_farm?: boolean
+}
+
+function asAccountType(value: unknown): AccountType | null {
+  return value === 'farmer' || value === 'worker' ? value : null
+}
+
+function asCount(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+function normalizeWorkerHome(raw: WorkerHomeWire): WorkerHome {
+  const p = raw.profile ?? {}
+  const accountType = asAccountType(raw.account_type) ?? asAccountType(p.account_type) ?? 'worker'
+  const name = (raw.name ?? p.name ?? '').trim()
+  const apps = raw.applications ?? {}
+  const pending = asCount(apps.pending)
+  const accepted = asCount(apps.accepted)
+  const declined = asCount(apps.declined)
+  const total = asCount(apps.total) ?? (pending != null && accepted != null && declined != null ? pending + accepted + declined : null)
+  const nearby = raw.opportunities_nearby
+  return {
+    account_type: accountType,
+    name,
+    active_work: Array.isArray(raw.active_work) ? raw.active_work : [],
+    past_work_count: asCount(raw.past_work_count),
+    applications: { pending, accepted, declined, total },
+    opportunities_nearby: typeof nearby === 'number' && Number.isFinite(nearby) ? nearby : null,
+    unread_messages: asCount(raw.unread_messages),
+    profile: {
+      demo: p.demo,
+      entered_by: p.entered_by,
+      updated_by: p.updated_by,
+      complete: Boolean(p.complete),
+      has_location: p.has_location ?? Boolean((p.governorate ?? '').trim()),
+      visibility: p.visibility === 'private' ? 'private' : 'public',
+      has_cv: Boolean(p.has_cv),
+    },
+    has_farm: Boolean(raw.has_farm ?? (p.farm_count ?? 0) > 0),
+  }
+}
+
 export const api = {
   login: (email: string, password: string) =>
     req<{ access_token: string; token_type: string; user: User }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
+  register: (email: string, password: string, name: string, accountType: AccountType) =>
+    req<User & { access_token: string }>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, name, account_type: accountType }),
+    }),
   me: () => req<User>('/api/auth/me'),
+  workerHome: async () => {
+    const raw = await req<WorkerHomeWire>('/api/home/worker')
+    const home = normalizeWorkerHome(raw)
+    if (typeof raw.profile?.has_cv === 'boolean') return home
+    try {
+      const cv = await req<MyCv>('/api/cv/me')
+      return { ...home, profile: { ...home.profile, has_cv: cv.cv != null } }
+    } catch {
+      return home
+    }
+  },
   myCv: () => req<MyCv>('/api/cv/me'),
+  saveCv: (data: CvData, source: CvSource) =>
+    req<MyCv>('/api/cv/me', {
+      method: 'PUT',
+      body: JSON.stringify({ data, source }),
+    }),
+  uploadCvFile: (name: string, data: string) =>
+    req<CvFileInfo>('/api/cv/me/file', {
+      method: 'POST',
+      body: JSON.stringify({ name, data }),
+    }),
+  parseCv: (text?: string, signal?: AbortSignal) =>
+    req<CvProposal>('/api/cv/me/parse', {
+      method: 'POST',
+      body: JSON.stringify(text ? { text } : {}),
+      signal,
+    }),
+  describeCv: (text: string, signal?: AbortSignal) =>
+    req<CvProposal>('/api/cv/me/describe', {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+      signal,
+    }),
+  refineCv: (current: CvData, instruction: string, signal?: AbortSignal) =>
+    req<CvProposal>('/api/cv/me/refine', {
+      method: 'POST',
+      body: JSON.stringify({ current, instruction }),
+      signal,
+    }),
+  applyCvToProfile: () =>
+    req<CvApplyResult>('/api/cv/me/apply-to-profile', { method: 'POST' }),
   profileMe: () => req<MyProfile>('/api/profile/me'),
   updateProfile: (body: ProfileBody) =>
     req<MyProfile>('/api/profile/me', {
@@ -1494,6 +1719,29 @@ export const api = {
   },
   farms: () => req<Farm[]>('/api/farms'),
   farm: (id: number) => req<Farm>(`/api/farms/${id}`),
+  createFarm: (body: { name: string; region: string; lat: number; lon: number }) =>
+    req<Farm>('/api/farms', { method: 'POST', body: JSON.stringify(body) }),
+  parseSketch: (body: { image?: string; description?: string; area_m2?: number }) =>
+    req<SketchRead>('/api/onboarding/parse-sketch', { method: 'POST', body: JSON.stringify(body) }),
+  onboardFarmer: (body: OnboardingFarmerBody) =>
+    req<OnboardingFarmerResult>('/api/onboarding/farmer', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateFarmAbout: (farmId: number, description: string) =>
+    req<FarmAbout>(`/api/farms/${farmId}/about`, {
+      method: 'PUT',
+      body: JSON.stringify({ description }),
+    }),
+  uploadFarmSketch: (farmId: number, data: string) =>
+    req<{ has_sketch: true }>(`/api/farms/${farmId}/sketch`, {
+      method: 'POST',
+      body: JSON.stringify({ data }),
+    }),
+  farmSketch: (farmId: number) => reqBlob(`/api/farms/${farmId}/sketch`),
+  deleteFarmSketch: (farmId: number) =>
+    req<void>(`/api/farms/${farmId}/sketch`, { method: 'DELETE' }),
+  aiStatus: () => req<AiStatus>('/api/ai/status'),
   createPlot: (farmId: number, body: PlotWrite) =>
     req<FarmPlot>(`/api/farms/${farmId}/plots`, {
       method: 'POST',

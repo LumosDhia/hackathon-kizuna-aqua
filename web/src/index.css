@@ -55,6 +55,325 @@ body,
   border-radius: 999px;
 }
 
+html:has(.onboard-page),
+html:has(.onboard-page) body,
+html:has(.onboard-page) #root {
+  height: 100%;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.onboard-page {
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--color-cream);
+}
+
+@keyframes onboard-in {
+  from {
+    opacity: 0;
+    transform: translateX(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.onboard-step {
+  animation: onboard-in 0.28s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboard-step {
+    animation: none;
+  }
+}
+
+.journey-page {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  background-color: var(--color-cream);
+}
+
+.journey-field {
+  width: 100%;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--color-ink);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  padding: 0.85rem 1rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.journey-field:focus,
+.journey-field:focus-visible {
+  outline: none;
+  border-color: var(--color-forest);
+  box-shadow: 0 2px 0 0 var(--color-forest);
+}
+
+.journey-fields input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.journey-fields select,
+.journey-fields textarea {
+  font-size: 16px;
+  line-height: 1.4;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-white);
+  color: var(--color-ink);
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 200ms ease;
+}
+
+.journey-fields input:not([type='checkbox']):not([type='radio']):not([type='file']):focus,
+.journey-fields input:not([type='checkbox']):not([type='radio']):not([type='file']):focus-visible,
+.journey-fields select:focus,
+.journey-fields select:focus-visible,
+.journey-fields textarea:focus,
+.journey-fields textarea:focus-visible {
+  outline: none;
+  border-color: var(--color-forest);
+  box-shadow: 0 2px 0 0 var(--color-forest);
+}
+
+.journey-fields [data-card] {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.journey-fields [data-card]:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-shell);
+}
+
+.journey-next {
+  height: 56px;
+  box-shadow: 0 8px 24px rgb(124 176 105 / 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.journey-next:hover:not(:disabled) .journey-next-icon {
+  transform: translateX(4px);
+}
+
+.journey-next:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.journey-next:disabled {
+  box-shadow: none;
+}
+
+.journey-next-icon {
+  transition: transform 0.2s ease;
+}
+
+@keyframes journey-kenburns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes journey-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes journey-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes journey-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes journey-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes journey-out-left {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+@keyframes journey-out-right {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+.journey-kenburns {
+  transform-origin: center center;
+  animation: journey-kenburns 12s linear forwards;
+}
+
+.journey-photo-in {
+  animation: journey-fade 0.9s ease forwards;
+}
+
+.journey-photo-out {
+  animation: journey-fade-out 0.9s ease forwards;
+}
+
+.journey-step-in-forward {
+  animation: journey-in-right 0.4s ease both;
+}
+
+.journey-step-in-back {
+  animation: journey-in-left 0.4s ease both;
+}
+
+.journey-step-out-forward {
+  animation: journey-out-left 0.25s ease both;
+}
+
+.journey-step-out-back {
+  animation: journey-out-right 0.25s ease both;
+}
+
+@keyframes journey-greet {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.journey-greet {
+  animation: journey-greet 4s ease forwards;
+}
+
+@keyframes journey-draw-circle {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes journey-draw-tick {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes journey-ring {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+.journey-draw-circle {
+  stroke-dasharray: 190;
+  stroke-dashoffset: 190;
+  animation: journey-draw-circle 0.55s ease forwards;
+}
+
+.journey-draw-tick {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: journey-draw-tick 0.35s ease 0.55s forwards;
+}
+
+.journey-ring {
+  animation: journey-ring 1.8s ease-out infinite;
+}
+
+.journey-ring-delay {
+  animation-delay: 0.45s;
+}
+
+.journey-progress {
+  transition: width 0.5s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-kenburns,
+  .journey-photo-in,
+  .journey-photo-out,
+  .journey-step-in-forward,
+  .journey-step-in-back,
+  .journey-step-out-forward,
+  .journey-step-out-back,
+  .journey-greet,
+  .journey-draw-circle,
+  .journey-draw-tick,
+  .journey-ring,
+  .journey-next,
+  .journey-next-icon,
+  .journey-progress,
+  .journey-fields [data-card] {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .journey-photo-in,
+  .journey-photo-out,
+  .journey-step-in-forward,
+  .journey-step-in-back,
+  .journey-greet {
+    opacity: 1;
+  }
+
+  .journey-draw-circle,
+  .journey-draw-tick {
+    stroke-dashoffset: 0;
+  }
+
+  .journey-ring,
+  .journey-ring-delay {
+    display: none;
+  }
+}
+
 @media (min-width: 1024px) {
   html:has(.dash-page),
   html:has(.dash-page) body,
@@ -220,6 +539,15 @@ body {
 
 .bg-ochre-teal {
   background-image: linear-gradient(to right, var(--color-ochre), var(--color-teal));
+}
+
+.bg-photo-scrim {
+  background-image: linear-gradient(
+    to top,
+    rgb(15 51 41 / 0.8),
+    rgb(15 51 41 / 0.2),
+    transparent
+  );
 }
 
 @container (max-height: 11rem) {
