@@ -13,12 +13,14 @@ import {
   Search,
   Store,
   UserRound,
+  Users,
 } from 'lucide-react'
 import type { User } from '../api'
 import { roleLabel } from '../lib/status'
 import { farmWorkOnly, workspaceView } from '../lib/farmWorkspace'
 import { VIEW_HREF, useView, workerView } from '../lib/view'
 import { Logo } from './Logo'
+import { Portrait } from './Portrait'
 
 type ShellProps = {
   farmName: string
@@ -127,6 +129,13 @@ export function Shell({
               active={screen === 'chat'}
             >
               <MessageCircle size={18} />
+            </RailBtn>
+            <RailBtn
+              label={t('shell.workers')}
+              href={VIEW_HREF.workers}
+              active={screen === 'workers'}
+            >
+              <Users size={18} />
             </RailBtn>
             <RailBtn label={t('shell.water')} href={VIEW_HREF.water} active={screen === 'water'}>
               <Droplets size={18} />
@@ -252,9 +261,7 @@ export function Shell({
                   onClick={() => setMenu((m) => (m === 'user' ? null : 'user'))}
                   className="rounded-full"
                 >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-cream text-sm font-medium text-forest">
-                    {(user.name || user.email).slice(0, 1).toUpperCase()}
-                  </span>
+                  <Portrait name={user.name || user.email} photo={user.photo} size="sm" />
                 </button>
                 {menu === 'user' ? (
                   <div

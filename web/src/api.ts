@@ -498,6 +498,12 @@ export type ChatReply = {
   proposed_changes?: ProposedChange[]
 }
 
+export type WorkerPlot = {
+  id: number
+  name: string
+  crop_label: string
+}
+
 export type WaterKind = 'tank' | 'well' | 'borehole' | 'rain_tank' | 'network' | 'canal'
 
 export type WaterSource = Attribution & EstimateBasis & {
@@ -885,6 +891,30 @@ export type OpportunitiesQuery = {
   offset?: number
 }
 
+export type Candidate = Attribution & EstimateBasis & {
+  demo?: boolean
+  user_id: number
+  name: string
+  headline: string
+  governorate: string
+  photo: string | null
+  skills: string[]
+  kinds: ProfileKind[]
+  languages: string[]
+  availability: string
+  distance_km: number
+  their_radius_km: number
+  match: number
+  matching_skills: string[]
+  has_cv: boolean
+}
+
+export type CandidatesPage = {
+  radius_km: number
+  total: number
+  items: Candidate[]
+}
+
 export type MemberWorkplace = {
   farm_id: number
   farm: string
@@ -913,6 +943,16 @@ export type DirectoryPerson = Attribution & EstimateBasis & {
 export type MembersPage = {
   total: number
   items: DirectoryPerson[]
+}
+
+export type CandidatesQuery = {
+  radius_km?: number
+  job_id?: number
+  kinds?: JobKind[]
+  skills?: string[]
+  q?: string
+  limit?: number
+  offset?: number
 }
 
 export type CvExperience = {
@@ -1401,6 +1441,10 @@ export function canDecide(role: string): boolean {
   return role === 'technician' || role === 'manager' || role === 'owner' || role === 'admin'
 }
 
+export function canManageWorkers(role: string): boolean {
+  return role === 'manager' || role === 'owner' || role === 'admin'
+}
+
 export function canAssignTasks(role: string): boolean {
   return role === 'technician' || role === 'manager' || role === 'owner' || role === 'admin'
 }
@@ -1475,6 +1519,13 @@ export const api = {
       body: JSON.stringify({ messages, attachments }),
     }),
   workers: (farmId: number) => req<Worker[]>(`/api/farms/${farmId}/workers`),
+  createWorker: (farmId: number, body: { name: string; role_label: string }) =>
+    req<Worker>(`/api/farms/${farmId}/workers`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  deleteWorker: (farmId: number, id: number) =>
+    req<void>(`/api/farms/${farmId}/workers/${id}`, { method: 'DELETE' }),
   tasks: (farmId: number) => req<Task[]>(`/api/farms/${farmId}/tasks`),
   createTask: (
     farmId: number,
@@ -1483,6 +1534,11 @@ export const api = {
     req<Task>(`/api/farms/${farmId}/tasks`, {
       method: 'POST',
       body: JSON.stringify(body),
+    }),
+  completeTask: (farmId: number, id: number) =>
+    req<Task>(`/api/farms/${farmId}/tasks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'done' }),
     }),
   waterSources: (farmId: number, signal?: AbortSignal) =>
     req<{ sources: WaterSource[]; summary: WaterSummary }>(
@@ -1650,7 +1706,21 @@ export const api = {
     q.set('offset', String(query.offset ?? 0))
     return req<OpportunitiesPage>(`/api/opportunities?${q.toString()}`)
   },
+  farmCandidates: (farmId: number, query: CandidatesQuery) => {
+    const q = new URLSearchParams()
+    if (query.radius_km != null) q.set('radius_km', String(query.radius_km))
+    if (query.job_id != null) q.set('job_id', String(query.job_id))
+    if (query.kinds && query.kinds.length > 0) q.set('kinds', query.kinds.join(','))
+    if (query.skills && query.skills.length > 0) q.set('skills', query.skills.join(','))
+    if (query.q) q.set('q', query.q)
+    q.set('limit', String(query.limit ?? 24))
+    q.set('offset', String(query.offset ?? 0))
+    return req<CandidatesPage>(`/api/farms/${farmId}/candidates?${q.toString()}`)
+  },
   farmJobs: (farmId: number) => req<Job[]>(`/api/farms/${farmId}/jobs`),
+  inviteWorker: (farmId: number, jobId: number, body: { user_id: number; message: string }) =>
+    req<JobOffer>(`/api/farms/${farmId}/jobs/${jobId}/offers`, { method: 'POST', body: JSON.stringify(body) }),
+  farmJobOffers: (farmId: number) => req<JobOffer[]>(`/api/farms/${farmId}/jobs/offers`),
   myJobOffers: () => req<JobOffer[]>('/api/jobs/my-offers'),
   answerJobOffer: (offerId: number, status: 'accepted' | 'declined') =>
     req<JobOffer>(`/api/jobs/offers/${offerId}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
@@ -1673,7 +1743,23 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     }),
+  farmEngagements: (farmId: number, status?: EngagementStatus) => {
+    const q = status ? `?status=${encodeURIComponent(status)}` : ''
+    return req<Engagement[]>(`/api/farms/${farmId}/engagements${q}`)
+  },
   myEngagements: () => req<Engagement[]>('/api/engagements/mine'),
+  finishEngagement: (id: number, note?: string) =>
+    req<Engagement>(`/api/engagements/${id}/finish`, {
+      method: 'POST',
+      body: JSON.stringify(note ? { note } : {}),
+    }),
+  disapproveEngagement: (id: number, reason: string) =>
+    req<Engagement>(`/api/engagements/${id}/disapprove`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+  upgradeEngagement: (id: number) =>
+    req<Engagement>(`/api/engagements/${id}/upgrade`, { method: 'POST' }),
   createReport: (body: ReportBody) =>
     req<Report>('/api/reports', { method: 'POST', body: JSON.stringify(body) }),
   boardAddress: (farmId: number) => req<{ url: string | null }>(`/api/farms/${farmId}/board-address`),

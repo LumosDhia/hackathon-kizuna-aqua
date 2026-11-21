@@ -20,6 +20,7 @@ import { WaterPanel } from '../components/WaterPanel'
 import { WeatherPanel } from '../components/WeatherPanel'
 import { MarketPanel } from '../components/MarketPanel'
 import { JobsPanel } from '../components/JobsPanel'
+import { WorkersPanel } from '../components/WorkersPanel'
 import { pinnedFarmId, workspaceView } from '../lib/farmWorkspace'
 import { useDashboardPoll } from '../lib/useDashboardPoll'
 import { useDevices } from '../lib/useDevices'
@@ -129,6 +130,10 @@ export function Dashboard({
         plots={plots}
         loading={overview == null && (loadingFarms || loadingOverview)}
       />
+    )
+  } else if (shown === 'workers') {
+    main = (
+      <WorkersPanel farmId={farmId} role={role} plots={plots} />
     )
   } else if (shown === 'water') {
     main = <WaterPanel farmId={farmId} role={role} account={user} />
