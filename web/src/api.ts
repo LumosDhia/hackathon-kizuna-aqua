@@ -647,6 +647,7 @@ export const api = {
     }),
   me: () => req<User>('/api/auth/me'),
   myCv: () => req<MyCv>('/api/cv/me'),
+  farm: (id: number) => req<Farm>(`/api/farms/${id}`),
   crops: () => req<Crop[]>('/api/crops'),
   jobs: (query: JobsQuery) => {
     const q = new URLSearchParams()

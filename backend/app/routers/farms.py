@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from .. import models, schemas
 from ..crops import CROPS
 from ..db import get_db
+from ..decision import decide
 from ..farm_access import demo_mode, visible_farms
 from ..geo import GOVERNORATES
 from ..rbac import check, current_user, plot_or_404
@@ -130,6 +131,26 @@ def moisture_24h(farm_id: int, user: models.User = Depends(current_user), db: Se
     for (_, hour), (_, value) in latest.items():
         hours[hour].append(value)
     return {"hours": [round(sum(v) / len(v), 2) if v else None for v in hours], "plots": len({p for p, _ in latest})}
+
+
+@router.post("/plots/{plot_id}/decide")
+def plot_decide(plot_id: int, user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    plot = plot_or_404(db, user, plot_id, "plot:decide")
+    last = db.scalars(select(models.Reading).where(models.Reading.plot_id == plot_id).order_by(models.Reading.ts.desc()).limit(1)).first()
+    w = forecast(*plot.farm.weather_location)
+    moisture = last.soil_moisture if last else None
+    missing_plot_inputs = bool({"crop", "area_m2"}.intersection(plot.defaulted_fields or []))
+    if moisture is not None and missing_plot_inputs:
+        d = {"action": "wait", "why": "Record the crop and planted area before requesting irrigation advice.",
+             "litres_saved": 0}
+    else:
+        d = decide(moisture, plot.crop, plot.area_m2, w)
+    recorded = moisture is not None and not missing_plot_inputs
+    if recorded:
+        db.add(models.Decision(plot_id=plot_id, action=d["action"], why=d["why"], litres_saved=d["litres_saved"]))
+        db.commit()
+    return {**d, "weather": w, "recorded": recorded,
+            **models.estimate("Aqua models water savings from the irrigation recommendation.")}
 
 
 @router.get("/plots/{plot_id}/saved")
