@@ -112,6 +112,21 @@ body {
   border: 0;
 }
 
+@keyframes aqua-skel {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.aqua-skel {
+  animation: aqua-skel 1.4s ease-in-out infinite;
+  background: var(--color-cream-deep);
+}
+
 @container (max-height: 11rem) {
   [data-card-extra] {
     display: none;

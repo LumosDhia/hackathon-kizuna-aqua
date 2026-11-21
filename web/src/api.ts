@@ -22,6 +22,7 @@ type FarmIdentity = Attribution & {
 }
 
 export type Role = 'viewer' | 'technician' | 'manager' | 'owner' | 'admin'
+export type PlotStatus = 'ok' | 'dry' | 'critical' | 'rain_wait' | 'tank_low' | 'no_data'
 export type SoilType = 'sand' | 'sandy_loam' | 'loam' | 'clay_loam' | 'clay'
 export type Irrigation = 'drip' | 'sprinkler' | 'flood'
 export type AccountType = 'farmer' | 'worker'
