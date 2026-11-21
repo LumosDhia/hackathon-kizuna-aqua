@@ -10,6 +10,7 @@ import { DecisionCards } from './DecisionCards'
 import { EmptyState } from './EmptyState'
 import { AquaEstimate, EnteredBy } from './EnteredBy'
 import { LiveNumber, StatTile } from './StatTile'
+import { WaterOutlookCard } from './WaterOutlookCard'
 
 const farmDate = () => new Intl.DateTimeFormat(activeLocale(), {
   timeZone: 'Africa/Tunis', weekday: 'long', month: 'long', day: 'numeric',
@@ -183,6 +184,7 @@ export function DashboardMain({
             />
           )}
         </section>
+        <WaterOutlookCard forecast={forecast} />
       </div>
     </div>
   )

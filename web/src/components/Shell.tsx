@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
   CloudSun,
   Cpu,
+  Droplets,
   Info,
   LayoutDashboard,
   ListFilter,
@@ -114,6 +115,9 @@ export function Shell({
           <RailGroup label={t('shell.myFarm')}>
             <RailBtn label={t('shell.dashboard')} href={VIEW_HREF.dashboard} active={screen === 'dashboard'}>
               <LayoutDashboard size={18} />
+            </RailBtn>
+            <RailBtn label={t('shell.water')} href={VIEW_HREF.water} active={screen === 'water'}>
+              <Droplets size={18} />
             </RailBtn>
             <RailBtn label={t('shell.devices')} href={VIEW_HREF.devices} active={screen === 'devices'}>
               <Cpu size={18} />

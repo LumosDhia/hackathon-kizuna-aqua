@@ -26,6 +26,7 @@ export type PlotStatus = 'ok' | 'dry' | 'critical' | 'rain_wait' | 'tank_low' | 
 export type DecisionAction = 'irrigate' | 'light' | 'wait' | 'skip'
 export type SoilType = 'sand' | 'sandy_loam' | 'loam' | 'clay_loam' | 'clay'
 export type Irrigation = 'drip' | 'sprinkler' | 'flood'
+export type WaterVerdictStatus = 'ok' | 'tight' | 'short' | 'no_sources'
 export function isSoilType(value: string): value is SoilType {
   return (
     value === 'sand' ||
@@ -277,6 +278,110 @@ export type WaterSummary = {
   total_capacity_l: number
   total_refill_l_per_day: number
   count: number
+}
+
+export type WaterSourceBody = {
+  kind: WaterKind
+  name: string
+  capacity_l: number | null
+  level_l?: number
+  refill_l_per_day?: number
+  notes: string
+  level_recorded?: boolean
+  refill_recorded?: boolean
+}
+
+export type LivestockSpecies = {
+  id: string
+  label: string
+  litres_per_head_per_day: number
+}
+
+export type LivestockHerd = Attribution & EstimateBasis & {
+  id: number
+  species: string
+  label: string
+  count: number
+  place?: string
+  litres_per_head_per_day: number
+  litres_per_day: number
+}
+
+export type LivestockList = {
+  herds: LivestockHerd[]
+  species: LivestockSpecies[]
+}
+
+export type WaterBalanceHorizon = {
+  days: number
+  crops_l: number
+  animals_l: number
+  total_l: number
+  supply_l: number
+  balance_l: number
+  supply_estimate_available?: boolean
+}
+
+export type WaterBalancePlot = Attribution & EstimateBasis & {
+  id: number
+  name: string
+  crop: string
+  crop_label: string
+  soil_type: string
+  soil_label: string
+  irrigation: string
+  area_m2: number
+  defaulted_fields?: string[] | null
+  efficiency: number
+  today_l: number
+  week_l: number
+  month_l: number
+  year_l: number
+  interval_days: number
+  per_irrigation_l: number
+}
+
+export type WaterBalanceAnimal = LivestockHerd & {
+  today_l: number
+  week_l: number
+  month_l: number
+  year_l: number
+}
+
+export type WaterBalanceDay = {
+  date: string
+  crops_l: number
+  animals_l: number
+  total_l: number
+  et0_mm: number
+  rain_mm: number
+  from_forecast: boolean
+}
+
+export type WaterBalanceVerdict = {
+  status: WaterVerdictStatus
+  message: string
+  days_left: number | null
+  shortfall_l_week: number
+  surplus_l_week: number
+}
+
+export type WaterBalance = EstimateBasis & {
+  as_of: string
+  forecast_used: boolean
+  forecast_stale?: boolean | null
+  supply: { stored_l: number; refill_l_per_day: number; sources: number; measurements_incomplete?: boolean }
+  horizons: {
+    today: WaterBalanceHorizon
+    week: WaterBalanceHorizon
+    month: WaterBalanceHorizon
+    year: WaterBalanceHorizon
+  }
+  plots: WaterBalancePlot[]
+  animals: WaterBalanceAnimal[]
+  daily: WaterBalanceDay[]
+  verdict: WaterBalanceVerdict
+  notes: string[]
 }
 
 export type JobKind = 'task' | 'period' | 'long_term'
@@ -812,6 +917,14 @@ export function canManageWater(role: string): boolean {
   return role === 'manager' || role === 'owner' || role === 'admin'
 }
 
+export function canManageMarket(role: string): boolean {
+  return role === 'manager' || role === 'owner' || role === 'admin'
+}
+
+export function canSetWaterLevel(role: string): boolean {
+  return role === 'technician' || role === 'manager' || role === 'owner' || role === 'admin'
+}
+
 export function canManageDevices(role: string): boolean {
   return role === 'manager' || role === 'owner' || role === 'admin'
 }
@@ -852,6 +965,37 @@ export const api = {
       `/api/farms/${farmId}/water-sources`,
       { signal },
     ),
+  createWaterSource: (farmId: number, body: WaterSourceBody) =>
+    req<WaterSource>(`/api/farms/${farmId}/water-sources`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateWaterSource: (farmId: number, id: number, body: WaterSourceBody) =>
+    req<WaterSource>(`/api/farms/${farmId}/water-sources/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  setWaterLevel: (farmId: number, id: number, level_l: number) =>
+    req<WaterSource>(`/api/farms/${farmId}/water-sources/${id}/level`, {
+      method: 'PUT',
+      body: JSON.stringify({ level_l }),
+    }),
+  deleteWaterSource: (farmId: number, id: number) =>
+    req<void>(`/api/farms/${farmId}/water-sources/${id}`, { method: 'DELETE' }),
+  livestock: (farmId: number) => req<LivestockList>(`/api/farms/${farmId}/livestock`),
+  createLivestock: (farmId: number, body: { species: string; count: number; place?: string }) =>
+    req<LivestockHerd>(`/api/farms/${farmId}/livestock`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateLivestock: (farmId: number, id: number, body: { count: number; place?: string }) =>
+    req<LivestockHerd>(`/api/farms/${farmId}/livestock/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  deleteLivestock: (farmId: number, id: number) =>
+    req<void>(`/api/farms/${farmId}/livestock/${id}`, { method: 'DELETE' }),
+  waterBalance: (farmId: number) => req<WaterBalance>(`/api/farms/${farmId}/water-balance`),
   forecast: (farmId: number, signal?: AbortSignal) => req<Forecast>(`/api/farms/${farmId}/forecast`, { signal }),
   jobs: (query: JobsQuery) => {
     const q = new URLSearchParams()
