@@ -1,0 +1,94 @@
+import { t } from '../i18n'
+import { useEffect, useState } from 'react'
+import type { Overview, User } from '../api'
+import { useDashboardResources } from '../lib/useDashboardResources'
+import { DashboardMain } from './DashboardMain'
+import { DashboardPlants } from './DashboardPlants'
+import { DashboardSide, dashboardPanelFromHash, readDashboardTab, rememberDashboardTab, type DashboardTab } from './DashboardSide'
+
+type DashboardHomeProps = {
+  farmId: number
+  overview: Overview
+  refreshKey: number
+  onRefresh: () => void
+  search: string
+  filterMode: 'all' | 'attention'
+  onToggleAttention: () => void
+  onAddPlot?: () => void
+  createdPlotId: number | null
+  user: User
+}
+
+export function DashboardHome({
+  farmId, overview, refreshKey, onRefresh, search, filterMode,
+  onToggleAttention, onAddPlot, createdPlotId,
+}: DashboardHomeProps) {
+  const [tab, setTab] = useState(() => dashboardPanelFromHash() ?? readDashboardTab())
+  const [, setSelectedId] = useState<number | null>(null)
+  const { plots } = overview
+  const { forecast, water, history } = useDashboardResources(farmId, plots, refreshKey)
+  const failed = [
+    forecast.failed ? 'weather' : '',
+    water.failed ? t('dashboard.storageMetric') : '',
+    history.failed ? t('dashboard.historyMetric') : '',
+  ].filter(Boolean)
+
+  function changeTab(next: DashboardTab) {
+    setTab(next)
+    setSelectedId(null)
+    rememberDashboardTab(next)
+  }
+
+  function openPlot(id: number) {
+    setTab('map')
+    rememberDashboardTab('map')
+    setSelectedId(id)
+  }
+
+  useEffect(() => {
+    function applyPanel() {
+      const next = dashboardPanelFromHash()
+      if (!next) return
+      setTab(next)
+      rememberDashboardTab(next)
+    }
+    applyPanel()
+    window.addEventListener('hashchange', applyPanel)
+    return () => window.removeEventListener('hashchange', applyPanel)
+  }, [])
+
+  useEffect(() => {
+    if (createdPlotId != null) {
+      setTab('map')
+      setSelectedId(createdPlotId)
+      rememberDashboardTab('map')
+    }
+  }, [createdPlotId])
+
+  return (
+    <div className="grid min-h-0 min-w-0 gap-3 lg:h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <DashboardMain
+        overview={overview}
+        water={water.data}
+        forecast={forecast.data}
+        history={history.data}
+        historyFailed={history.failed}
+        waterLoading={!water.data && !water.failed}
+        weatherLoading={!forecast.data && !forecast.failed}
+        contextError={failed.length ? t('dashboard.refreshMetricError', { metric: failed.join(', ') }) : ''}
+        emptyDevices={false}
+        search={search}
+        attentionOnly={filterMode === 'attention'}
+        onAttention={onToggleAttention}
+        onSelect={openPlot}
+        onAdd={onAddPlot}
+        onRefresh={onRefresh}
+      />
+      <DashboardSide active={tab} onChange={changeTab}>
+        {tab === 'map' || tab === 'plants' ? (
+          <DashboardPlants plots={plots} onSelect={openPlot} />
+        ) : null}
+      </DashboardSide>
+    </div>
+  )
+}

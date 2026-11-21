@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, getToken, setToken, type User } from './api'
 import { Logo } from './components/Logo'
+import { Dashboard } from './pages/Dashboard'
 import { Login } from './pages/Login'
 
 export default function App() {
@@ -32,18 +33,14 @@ export default function App() {
   if (!user) return <Login onDone={setUser} />
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-3">
-      <p className="text-ink">Logged in as {user.name}</p>
-      <button
-        type="button"
-        className="rounded-full bg-forest-deep px-5 py-2 text-sm text-white"
-        onClick={() => {
-          setToken(null)
-          setUser(null)
-        }}
-      >
-        Log out
-      </button>
-    </div>
+    <Dashboard
+      user={user}
+      onLogout={() => {
+        setToken(null)
+        setUser(null)
+      }}
+      onUser={setUser}
+      onSetupFarm={() => {}}
+    />
   )
 }

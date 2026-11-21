@@ -23,8 +23,23 @@ type FarmIdentity = Attribution & {
 
 export type Role = 'viewer' | 'technician' | 'manager' | 'owner' | 'admin'
 export type PlotStatus = 'ok' | 'dry' | 'critical' | 'rain_wait' | 'tank_low' | 'no_data'
+export type DecisionAction = 'irrigate' | 'light' | 'wait' | 'skip'
 export type SoilType = 'sand' | 'sandy_loam' | 'loam' | 'clay_loam' | 'clay'
 export type Irrigation = 'drip' | 'sprinkler' | 'flood'
+export function isSoilType(value: string): value is SoilType {
+  return (
+    value === 'sand' ||
+    value === 'sandy_loam' ||
+    value === 'loam' ||
+    value === 'clay_loam' ||
+    value === 'clay'
+  )
+}
+
+export function isIrrigation(value: string): value is Irrigation {
+  return value === 'drip' || value === 'sprinkler' || value === 'flood'
+}
+
 export type AccountType = 'farmer' | 'worker'
 export type ProfileVisibility = 'public' | 'private'
 export type ProfileKind = 'task' | 'period' | 'long_term'
@@ -90,6 +105,132 @@ export type Crop = {
   kc_mid: number
 }
 
+export type Weather = {
+  rain_prob: number
+  rain_mm: number
+  max_temp: number
+  max_wind: number
+  error?: string
+}
+
+export type ForecastAlertLevel = 'warning' | 'watch' | 'info'
+export type ForecastAlertKind = 'heat' | 'frost' | 'wind' | 'rain'
+
+export type ForecastCurrent = {
+  temperature: number
+  feels_like: number
+  humidity: number
+  wind_kmh: number
+  gust_kmh: number
+  rain_mm: number
+  condition: string
+  icon: string
+  time: string
+}
+
+export type ForecastHour = {
+  time: string
+  temperature: number
+  rain_probability: number | null
+  rain_mm: number
+  wind_kmh: number
+  condition: string
+  icon: string
+}
+
+export type ForecastDay = {
+  date: string
+  condition: string
+  icon: string
+  temp_max: number
+  temp_min: number
+  rain_mm: number
+  rain_probability: number | null
+  wind_max_kmh: number
+  wind_gust_max: number
+  et0_mm: number
+  uv_index: number | null
+  sunrise: string
+  sunset: string
+}
+
+export type ForecastAlert = {
+  level: ForecastAlertLevel
+  kind: ForecastAlertKind
+  date: string
+  title: string
+  text: string
+}
+
+export type Forecast = EstimateBasis & {
+  farm: FarmIdentity & { region: string; lat: number; lon: number; location_source?: string | null }
+  source: string
+  timezone: string | null
+  stale?: boolean
+  current: ForecastCurrent
+  hourly: ForecastHour[]
+  daily: ForecastDay[]
+  alerts: ForecastAlert[]
+}
+
+/** Where a plot sits on the farmer's drawing, as fractions 0..1 of the drawing. */
+export type PlotBox = { x: number; y: number; w: number; h: number }
+
+export type OverviewPlot = Attribution & EstimateBasis & {
+  box?: PlotBox | null
+  defaulted_fields?: string[] | null
+  reading_source?: PlotReading['source']
+  reading_entered_by?: RecordActor | null
+  id: number
+  name: string
+  crop: string
+  crop_label: string
+  area_m2: number
+  irrigation: string
+  soil_type: SoilType | ''
+  target: number | null
+  soil_moisture: number | null
+  tank_level: number | null
+  temperature: number | null
+  last_ts: string | null
+  status: PlotStatus
+  warnings: string[]
+}
+
+export type OverviewDecision = EstimateBasis & {
+  id: number
+  plot_id: number
+  plot_name: string
+  action: DecisionAction
+  why: string
+  litres_saved: number
+  ts: string
+}
+
+export type PlotReading = Attribution & {
+  ts: string
+  soil_moisture: number | null
+  source?: 'device' | 'manual' | 'demo' | null
+}
+
+export type Overview = {
+  farm: FarmIdentity & { region: string; lat: number; lon: number; location_source?: string | null }
+  my_role: Role
+  weather: Weather
+  plots: OverviewPlot[]
+  litres_saved: number
+  weekly_savings?: EstimateBasis & { week_start: string; litres: number | null }
+  decisions: OverviewDecision[]
+}
+
+export type DecisionResult = EstimateBasis & {
+  recorded?: boolean
+  action: string
+  why: string
+  litres_saved: number
+  weather: { rain_prob: number }
+}
+
 export type Worker = Attribution & {
   id: number
   name: string
@@ -129,6 +270,13 @@ export type WaterSource = Attribution & EstimateBasis & {
   level_entered_by?: RecordActor | null
   fill_percent: number | null
   updated_at: string
+}
+
+export type WaterSummary = {
+  total_stored_l: number
+  total_capacity_l: number
+  total_refill_l_per_day: number
+  count: number
 }
 
 export type JobKind = 'task' | 'period' | 'long_term'
@@ -640,6 +788,22 @@ async function send<T>(path: string, init?: RequestInit, deviceAction = false): 
   return r.json() as Promise<T>
 }
 
+export function canAddPlot(role: string): boolean {
+  return role === 'manager' || role === 'owner' || role === 'admin'
+}
+
+export function canDecide(role: string): boolean {
+  return role === 'technician' || role === 'manager' || role === 'owner' || role === 'admin'
+}
+
+export function canManageWater(role: string): boolean {
+  return role === 'manager' || role === 'owner' || role === 'admin'
+}
+
+export function canManageDevices(role: string): boolean {
+  return role === 'manager' || role === 'owner' || role === 'admin'
+}
+
 export const api = {
   login: (email: string, password: string) =>
     req<{ access_token: string; token_type: string; user: User }>('/api/auth/login', {
@@ -648,8 +812,31 @@ export const api = {
     }),
   me: () => req<User>('/api/auth/me'),
   myCv: () => req<MyCv>('/api/cv/me'),
+  farms: () => req<Farm[]>('/api/farms'),
   farm: (id: number) => req<Farm>(`/api/farms/${id}`),
+  createPlot: (farmId: number, body: PlotWrite) =>
+    req<FarmPlot>(`/api/farms/${farmId}/plots`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updatePlot: (plotId: number, body: PlotWrite) =>
+    req<FarmPlot>(`/api/plots/${plotId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
   crops: () => req<Crop[]>('/api/crops'),
+  overview: (farmId: number, signal?: AbortSignal) =>
+    req<Overview>(`/api/farms/${farmId}/overview`, { signal }),
+  moisture24h: (farmId: number, signal?: AbortSignal) =>
+    req<{ hours: (number | null)[]; plots: number }>(`/api/farms/${farmId}/moisture-24h`, { signal }),
+  decide: (plotId: number) =>
+    req<DecisionResult>(`/api/plots/${plotId}/decide`, { method: 'POST' }),
+  waterSources: (farmId: number, signal?: AbortSignal) =>
+    req<{ sources: WaterSource[]; summary: WaterSummary }>(
+      `/api/farms/${farmId}/water-sources`,
+      { signal },
+    ),
+  forecast: (farmId: number, signal?: AbortSignal) => req<Forecast>(`/api/farms/${farmId}/forecast`, { signal }),
   jobs: (query: JobsQuery) => {
     const q = new URLSearchParams()
     if (query.q) q.set('q', query.q)
@@ -661,4 +848,5 @@ export const api = {
     q.set('offset', String(query.offset ?? 0))
     return req<JobsPage>(`/api/jobs?${q.toString()}`)
   },
+  devices: (farmId: number, live = false) => req<Device[]>(`/api/farms/${farmId}/devices${live ? '?live=true' : ''}`),
 }

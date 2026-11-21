@@ -33,6 +33,54 @@ body,
   min-height: 100%;
 }
 
+.page-scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(27 77 62 / 0.35) transparent;
+}
+
+.page-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.page-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.page-scroll::-webkit-scrollbar-thumb {
+  background: rgb(27 77 62 / 0.35);
+  border-radius: 999px;
+}
+
+@media (min-width: 1024px) {
+  html:has(.dash-page),
+  html:has(.dash-page) body,
+  html:has(.dash-page) #root {
+    height: 100%;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .dash-page {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 799px) {
+  .dash-page {
+    padding: 0.5rem;
+  }
+
+  .dash-main {
+    padding: 0.75rem;
+  }
+}
+
 body {
   margin: 0;
   color: var(--color-ink);
@@ -110,6 +158,11 @@ body {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+.dash-page {
+  background-color: var(--color-leaf-soft);
+  background-image: linear-gradient(160deg, var(--color-leaf-soft) 0%, var(--color-leaf) 100%);
 }
 
 @keyframes aqua-skel {
@@ -247,6 +300,15 @@ body {
   }
 }
 
+@media (min-width: 1024px) {
+  .dashboard-main-scroll,
+  .dashboard-plots-scroll {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 :lang(ar) {
   --font-sans: "Noto Sans Arabic", "Zen Kaku Gothic New", ui-sans-serif, sans-serif;
   --font-serif: "Noto Sans Arabic", "Shippori Mincho", ui-serif, serif;
@@ -292,5 +354,25 @@ html:is([lang="ar"], [lang="ja"]) :is(input, select, textarea) {
 html[dir="rtl"] :is(input[type="email"], input[type="tel"], input[type="number"], input[type="url"]) {
   direction: ltr;
   text-align: right;
+}
+
+@media (max-width: 639px) {
+  html .shell-header {
+    position: relative;
+    z-index: 30;
+  }
+
+  html :is(.shell-notifications, .shell-account) {
+    position: static;
+  }
+
+  html .notification-popover {
+    inset-block-start: 100%;
+    inset-inline: 0.5rem;
+    inline-size: auto;
+    max-block-size: min(70dvh, 34rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 
