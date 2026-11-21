@@ -461,6 +461,11 @@ export type Device = Attribution & {
   actuators: Actuator[]
 }
 
+export type DeviceWithToken = Device & { token: string }
+export type DeviceCreated =
+  | (Device & { connection: 'local'; token?: never })
+  | (DeviceWithToken & { connection: 'push' })
+
 export type DeviceCommand = Attribution & {
   id: number
   device_id: number
@@ -474,6 +479,13 @@ export type DeviceCommand = Attribution & {
   created_at: string
   delivered_at: string | null
   finished_at: string | null
+}
+
+export type DeviceWrite = {
+  name: string
+  plot_id: number | null
+  connection?: DeviceConnection
+  base_url?: string | null
 }
 
 export class ApiError extends Error {
@@ -804,6 +816,10 @@ export function canManageDevices(role: string): boolean {
   return role === 'manager' || role === 'owner' || role === 'admin'
 }
 
+export function canControlDevices(role: string): boolean {
+  return role === 'technician' || role === 'manager' || role === 'owner' || role === 'admin'
+}
+
 export const api = {
   login: (email: string, password: string) =>
     req<{ access_token: string; token_type: string; user: User }>('/api/auth/login', {
@@ -848,5 +864,52 @@ export const api = {
     q.set('offset', String(query.offset ?? 0))
     return req<JobsPage>(`/api/jobs?${q.toString()}`)
   },
+  boardAddress: (farmId: number) => req<{ url: string | null }>(`/api/farms/${farmId}/board-address`),
   devices: (farmId: number, live = false) => req<Device[]>(`/api/farms/${farmId}/devices${live ? '?live=true' : ''}`),
+  createDevice: (farmId: number, body: DeviceWrite) =>
+    req<DeviceCreated>(`/api/farms/${farmId}/devices`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateDevice: (farmId: number, id: number, body: DeviceWrite) =>
+    req<Device>(`/api/farms/${farmId}/devices/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  setDeviceMode: (farmId: number, id: number, auto: boolean) =>
+    req<Device & { message: string }>(`/api/farms/${farmId}/devices/${id}/mode`, {
+      method: 'POST',
+      body: JSON.stringify({ auto }),
+    }, true),
+  rotateDeviceToken: (farmId: number, id: number) =>
+    req<DeviceWithToken>(`/api/farms/${farmId}/devices/${id}/rotate-token`, {
+      method: 'POST',
+    }),
+  deleteDevice: (farmId: number, id: number) =>
+    req<void>(`/api/farms/${farmId}/devices/${id}`, { method: 'DELETE' }),
+  updateActuator: (
+    farmId: number,
+    deviceId: number,
+    actuatorId: number,
+    body: { label: string; max_run_s: number },
+  ) =>
+    req<Actuator>(`/api/farms/${farmId}/devices/${deviceId}/actuators/${actuatorId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  commandActuator: (
+    farmId: number,
+    deviceId: number,
+    actuatorId: number,
+    body: { action: DeviceCommandAction; duration_s?: number },
+  ) =>
+    req<DeviceCommand>(
+      `/api/farms/${farmId}/devices/${deviceId}/actuators/${actuatorId}/command`,
+      { method: 'POST', body: JSON.stringify(body) },
+      true,
+    ),
+  stopAllDevices: (farmId: number) =>
+    req<{ stopping: number }>(`/api/farms/${farmId}/devices/stop-all`, { method: 'POST' }, true),
+  deviceCommands: (farmId: number, id: number) =>
+    req<DeviceCommand[]>(`/api/farms/${farmId}/devices/${id}/commands`),
 }

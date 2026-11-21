@@ -2,6 +2,7 @@ import { t } from '../i18n'
 import { useEffect, useState } from 'react'
 import type { Overview, User } from '../api'
 import { useDashboardResources } from '../lib/useDashboardResources'
+import type { useDevices } from '../lib/useDevices'
 import { DashboardMain } from './DashboardMain'
 import { DashboardPlants } from './DashboardPlants'
 import { DashboardSide, dashboardPanelFromHash, readDashboardTab, rememberDashboardTab, type DashboardTab } from './DashboardSide'
@@ -14,6 +15,7 @@ type DashboardHomeProps = {
   search: string
   filterMode: 'all' | 'attention'
   onToggleAttention: () => void
+  devices: ReturnType<typeof useDevices>
   onAddPlot?: () => void
   createdPlotId: number | null
   user: User
@@ -21,7 +23,7 @@ type DashboardHomeProps = {
 
 export function DashboardHome({
   farmId, overview, refreshKey, onRefresh, search, filterMode,
-  onToggleAttention, onAddPlot, createdPlotId,
+  onToggleAttention, devices, onAddPlot, createdPlotId,
 }: DashboardHomeProps) {
   const [tab, setTab] = useState(() => dashboardPanelFromHash() ?? readDashboardTab())
   const [, setSelectedId] = useState<number | null>(null)
@@ -76,7 +78,7 @@ export function DashboardHome({
         waterLoading={!water.data && !water.failed}
         weatherLoading={!forecast.data && !forecast.failed}
         contextError={failed.length ? t('dashboard.refreshMetricError', { metric: failed.join(', ') }) : ''}
-        emptyDevices={false}
+        emptyDevices={!devices.loading && !devices.error && devices.devices.length === 0}
         search={search}
         attentionOnly={filterMode === 'attention'}
         onAttention={onToggleAttention}

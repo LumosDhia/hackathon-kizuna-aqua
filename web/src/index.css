@@ -165,6 +165,25 @@ body {
   background-image: linear-gradient(160deg, var(--color-leaf-soft) 0%, var(--color-leaf) 100%);
 }
 
+@keyframes aqua-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.aqua-pulse {
+  animation: aqua-pulse 2.2s ease-out infinite;
+}
+
 @keyframes aqua-skel {
   0%,
   100% {
@@ -178,6 +197,25 @@ body {
 .aqua-skel {
   animation: aqua-skel 1.4s ease-in-out infinite;
   background: var(--color-cream-deep);
+}
+
+@keyframes aqua-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.aqua-spin {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 999px;
+  border: 2px solid rgb(27 77 62 / 0.2);
+  border-top-color: var(--color-forest);
+  animation: aqua-spin 0.7s linear infinite;
+}
+
+.aqua-glow {
+  box-shadow: 0 0 10px rgb(124 176 105 / 0.45);
 }
 
 @container (max-height: 11rem) {

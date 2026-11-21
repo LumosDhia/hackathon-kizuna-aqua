@@ -13,9 +13,11 @@ import {
 import { AddPlotDialog } from '../components/AddPlotDialog'
 import { DashboardHome } from '../components/DashboardHome'
 import { Shell } from '../components/Shell'
+import { DevicesPanel } from '../components/DevicesPanel'
 import { WeatherPanel } from '../components/WeatherPanel'
 import { pinnedFarmId, workspaceView } from '../lib/farmWorkspace'
 import { useDashboardPoll } from '../lib/useDashboardPoll'
+import { useDevices } from '../lib/useDevices'
 import { useView } from '../lib/view'
 
 type DashboardProps = {
@@ -98,7 +100,9 @@ export function Dashboard({
   const error = farmError || overviewError
   const loadingOverview = farmId != null && !overview && !overviewError
   const role: Role = overview?.my_role ?? 'viewer'
+  const devices = useDevices(farmId, shown === 'dashboard')
 
+  const plots = overview?.plots ?? []
   const farmRecord = overview?.farm ?? farms.find((f) => f.id === farmId)
   const farmName = farmRecord?.name ?? 'Aqua'
   const allowAdd = canAddPlot(role) && farmId != null
@@ -113,6 +117,8 @@ export function Dashboard({
   let main: ReactNode
   if (shown === 'chat') {
     main = <p className="p-6 text-sm text-ink-soft">The advisor is coming soon.</p>
+  } else if (shown === 'devices') {
+    main = <DevicesPanel farmId={farmId} role={role} plots={plots} />
   } else if (shown === 'weather') {
     main = <WeatherPanel farmId={farmId} />
   } else {
@@ -159,6 +165,7 @@ export function Dashboard({
               search={search}
               filterMode={filterMode}
               onToggleAttention={toggleAttention}
+              devices={devices}
               onAddPlot={allowAdd ? () => setAddOpen(true) : undefined}
               createdPlotId={createdPlotId}
               user={user}
