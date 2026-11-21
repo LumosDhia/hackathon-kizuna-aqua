@@ -11,6 +11,13 @@ def now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def iso(dt: datetime | None) -> str | None:
+    """SQLite returns naive datetimes; they are always UTC, so label them as such."""
+    if dt is None:
+        return None
+    return (dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)).isoformat()
+
+
 class Attribution:
     created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=now)
@@ -64,8 +71,26 @@ def attribution(record: Attribution) -> dict[str, dict[str, str | None] | None]:
     return {"entered_by": record.entered_by, "updated_by": record.updated_by}
 
 
+def latest_readings(db, plot_ids, *, with_moisture: bool = False) -> dict:
+    """The newest reading of each plot, for many plots in one query (instead of one query per plot)."""
+    from sqlalchemy import func, select
+    if not plot_ids:
+        return {}
+    rank = func.row_number().over(partition_by=Reading.plot_id, order_by=(Reading.ts.desc(), Reading.id.desc())).label("rank")
+    inner = select(Reading.id, rank).where(Reading.plot_id.in_(list(plot_ids)))
+    if with_moisture:
+        inner = inner.where(Reading.soil_moisture.is_not(None))
+    inner = inner.subquery()
+    rows = db.scalars(select(Reading).join(inner, inner.c.id == Reading.id).where(inner.c.rank == 1))
+    return {r.plot_id: r for r in rows}
+
+
 def entered(user: "User", role: str | None = None) -> dict[str, "User | str"]:
     return {"created_by": user, "created_by_role": role or user.role}
+
+
+def estimate(note: str) -> dict[str, str]:
+    return {"basis": "aqua_estimate", "basis_note": note}
 
 
 _PHOTO_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,118}\Z")
@@ -168,6 +193,16 @@ class Reading(Attribution, Base):
     humidity: Mapped[float | None] = mapped_column(Float, nullable=True)
     rain: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     plot: Mapped[Plot] = relationship(back_populates="readings")
+
+
+class Decision(Base):
+    __tablename__ = "decisions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    plot_id: Mapped[int] = mapped_column(ForeignKey("plots.id"), index=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    action: Mapped[str] = mapped_column(String(20))      # irrigate | wait | skip | light
+    why: Mapped[str] = mapped_column(String(300))
+    litres_saved: Mapped[float] = mapped_column(Float, default=0)
 
 
 class Worker(Attribution, Base):

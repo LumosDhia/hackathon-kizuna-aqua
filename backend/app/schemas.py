@@ -19,12 +19,63 @@ class AttributionOut(BaseModel):
     updated_by: ActorOut | None = None
 
 
+class ReadingValues(BaseModel):
+    soil_moisture: float | None = None
+    tank_level: float | None = None
+    temperature: float | None = None
+    humidity: float | None = None
+    rain: bool | None = None
+
+
+class ReadingIn(ReadingValues):
+    plot_id: int
+
+
+class ReadingOut(ReadingIn, AttributionOut):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    ts: datetime
+    source: Literal["device", "manual", "demo"] | None = None
+    device_id: int | None = None
+
+
+class PlotIn(BaseModel):
+    name: str
+    crop: str = "tomatoes"
+    area_m2: float = 1000
+    irrigation: str = "drip"
+    soil_type: Literal["sand", "sandy_loam", "loam", "clay_loam", "clay", ""] = "loam"
+
+
+class PlotOut(PlotIn, AttributionOut):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    farm_id: int
+    defaulted_fields: list[str] | None = None
+
+
+class FarmIn(BaseModel):
+    name: str
+    region: str = ""
+    lat: float = 36.8
+    lon: float = 10.18
+
+
 class FarmSummary(AttributionOut):
     id: int
     name: str
     region: str
     demo: bool
     location_source: Literal["entered", "governorate_centre", "unavailable"] | None = None
+
+
+class FarmOut(FarmIn, FarmSummary):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    description: str = ""
+    has_sketch: bool = False
+    area_m2: float | None = None
+    plots: list[PlotOut] = []
 
 
 FarmRole = Literal["viewer", "technician", "manager", "owner"]
