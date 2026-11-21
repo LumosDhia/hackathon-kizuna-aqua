@@ -1788,6 +1788,16 @@
     "moodGood": "Good",
     "activityCount": "{{total}} activities this week"
   },
+  "voice": {
+    "tunisianArabic": "Tunisian Arabic",
+    "french": "French",
+    "english": "English",
+    "japanese": "Japanese",
+    "blocked": "Microphone blocked. Allow it in the browser address bar.",
+    "noMic": "No microphone found.",
+    "network": "Voice input needs an internet connection.",
+    "stopped": "Voice input stopped. Try again."
+  },
   "forms": {
     "tagLength": "Each {{field}} must be 1 to {{maximum}} characters.",
     "skill": "skill",

@@ -11,10 +11,12 @@ import {
 import {
   FileText,
   MessageSquare,
+  Mic,
   Paperclip,
   PanelLeft,
   Plus,
   SendHorizontal,
+  Square,
   Trash2,
   X,
 } from 'lucide-react'
@@ -25,6 +27,15 @@ import {
   type ChatMessage,
   type OverviewPlot,
 } from '../api'
+import {
+  isSpeechLang,
+  readSpeechLang,
+  SPEECH_LANGS,
+  speechLangLabel,
+  useSpeech,
+  writeSpeechLang,
+  type SpeechLang,
+} from '../lib/useSpeech'
 import {
   CHAT_ACCEPT,
   CHAT_MAX_FILES,
@@ -140,6 +151,8 @@ function fitTextarea(el: HTMLTextAreaElement | null) {
 
 export function ChatPanel({ farmId, farmName, role, plots, loading, worker = false }: ChatPanelProps) {
   const areaId = useId()
+  const langId = useId()
+  const speechStatusId = useId()
   const [lines, setLines] = useState<ChatLine[]>([])
   const [draft, setDraft] = useState('')
   const [files, setFiles] = useState<PreparedFile[]>([])
@@ -152,9 +165,11 @@ export function ChatPanel({ farmId, farmName, role, plots, loading, worker = fal
   const [activeId, setActiveId] = useState('')
   const [panelOpen, setPanelOpen] = useState(false)
   const [dragging, setDragging] = useState(false)
+  const [speechLang, setSpeechLang] = useState<SpeechLang>(readSpeechLang)
 
   const listRef = useRef<HTMLDivElement>(null)
   const areaRef = useRef<HTMLTextAreaElement>(null)
+  const overlayRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const messagesRef = useRef<ChatLine[]>([])
   const convsRef = useRef<Conversation[]>([])
@@ -174,13 +189,22 @@ export function ChatPanel({ farmId, farmName, role, plots, loading, worker = fal
     skip: skipTyping,
     reset: resetTyping,
   } = useTypewriter()
+  const speech = useSpeech({
+    lang: speechLang,
+    onText: (text) => {
+      draftRef.current = text
+      setDraft(text)
+    },
+  })
 
   filesRef.current = files
   messagesRef.current = lines
   draftRef.current = draft
 
+  const stopSpeech = speech.stop
 
   function showConversation(c: Conversation) {
+    stopSpeech()
     seqRef.current += 1
     resetTyping()
     stickRef.current = true
@@ -208,7 +232,7 @@ export function ChatPanel({ farmId, farmName, role, plots, loading, worker = fal
       seqRef.current += 1
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [farmId, resetTyping])
+  }, [farmId, stopSpeech, resetTyping])
 
   useEffect(() => {
     if (!confirmDel) return
@@ -241,13 +265,18 @@ export function ChatPanel({ farmId, farmName, role, plots, loading, worker = fal
   useEffect(() => {
     const el = areaRef.current
     fitTextarea(el)
+    if (el && speech.listening) {
+      el.scrollTop = el.scrollHeight
+      const overlay = overlayRef.current
+      if (overlay) overlay.scrollTop = el.scrollTop
+    }
     if (!insertFocusRef.current) return
     insertFocusRef.current = false
     if (!el) return
     el.focus()
     const n = el.value.length
     el.setSelectionRange(n, n)
-  }, [draft])
+  }, [draft, speech.listening])
 
   function commit(next: ChatLine[], id: number) {
     const trimmed = next.slice(-40)
@@ -314,6 +343,7 @@ export function ChatPanel({ farmId, farmName, role, plots, loading, worker = fal
     if (!content && attached.length === 0) return
     skipTyping()
     stickRef.current = true
+    stopSpeech()
     pendingRef.current = true
     const userLine: ChatLine = {
       id: newChatId(),
@@ -342,6 +372,7 @@ export function ChatPanel({ farmId, farmName, role, plots, loading, worker = fal
   }
 
   function onSubmit() {
+    stopSpeech()
     sendNow(draftRef.current, files)
   }
 
@@ -470,6 +501,17 @@ export function ChatPanel({ farmId, farmName, role, plots, loading, worker = fal
   const canSend =
     farmId != null && !pending && (draft.trim().length > 0 || files.length > 0)
   const empty = lines.length === 0 && !pending
+  const speechCut =
+    speech.listening &&
+    speech.interim.length > 0 &&
+    speech.interim.length <= draft.length
+      ? draft.length - speech.interim.length
+      : draft.length
+  const micLabel = !speech.supported
+    ? t('chat.voiceUnsupported')
+    : speech.listening
+      ? t('chat.stopVoice')
+      : t('chat.speak')
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-paper">
@@ -730,17 +772,91 @@ export function ChatPanel({ farmId, farmName, role, plots, loading, worker = fal
                 {t('common.message')}
               </label>
               <div className="relative min-h-10 min-w-[8rem] flex-1 basis-40">
+                {speech.listening ? (
+                  <div
+                    ref={overlayRef}
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl border border-transparent px-3 py-2 text-base leading-normal break-words whitespace-pre-wrap"
+                  >
+                    <span className="text-ink">{draft.slice(0, speechCut)}</span>
+                    <span className="text-ink-soft">{draft.slice(speechCut)}</span>
+                  </div>
+                ) : null}
                 <textarea
                   id={areaId}
                   ref={areaRef}
                   rows={1}
                   value={draft}
+                  readOnly={speech.listening}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={onAreaKey}
-                  placeholder={worker ? t('chat.workerPlaceholder') : t('chat.farmPlaceholder')}
-                  className={`max-h-[7.5rem] min-h-10 w-full resize-none rounded-2xl border border-line px-3 py-2 text-base leading-normal placeholder:text-ink-soft bg-white text-ink`}
+                  onScroll={(e) => {
+                    const overlay = overlayRef.current
+                    if (overlay) overlay.scrollTop = e.currentTarget.scrollTop
+                  }}
+                  placeholder={
+                    speech.listening ? '' : worker ? t('chat.workerPlaceholder') : t('chat.farmPlaceholder')
+                  }
+                  className={`max-h-[7.5rem] min-h-10 w-full resize-none rounded-2xl border border-line px-3 py-2 text-base leading-normal placeholder:text-ink-soft ${
+                    speech.listening
+                      ? 'relative z-10 bg-transparent text-transparent caret-ink'
+                      : 'bg-white text-ink'
+                  }`}
                 />
               </div>
+              <label htmlFor={langId} className="sr-only">
+                {t('chat.voiceLanguage')}
+              </label>
+              <select
+                id={langId}
+                value={speechLang}
+                disabled={!speech.supported}
+                title={
+                  speech.supported
+                    ? speechLangLabel(speechLang)
+                    : t('chat.voiceUnsupported')
+                }
+                onChange={(e) => {
+                  const next = e.target.value
+                  if (!isSpeechLang(next)) return
+                  setSpeechLang(next)
+                  writeSpeechLang(next)
+                }}
+                className="h-10 w-[8rem] max-w-full shrink-0 rounded-full border border-line bg-white px-2 text-xs text-ink disabled:opacity-40"
+              >
+                {SPEECH_LANGS.map((row) => (
+                  <option key={row.code} value={row.code}>
+                    {row.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => speech.toggle(draft)}
+                disabled={!speech.supported}
+                aria-label={micLabel}
+                aria-pressed={speech.listening}
+                aria-describedby={
+                  speech.error ||
+                  speech.listening
+                    ? speechStatusId
+                    : undefined
+                }
+                title={micLabel}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                  !speech.supported
+                    ? 'text-ink-soft opacity-40'
+                    : speech.listening
+                      ? 'bg-hanko text-white motion-safe:animate-pulse'
+                      : 'text-ink-soft hover:bg-cream'
+                }`}
+              >
+                {speech.listening ? (
+                  <Square size={16} aria-hidden />
+                ) : (
+                  <Mic size={18} aria-hidden />
+                )}
+              </button>
               <button
                 type="button"
                 onClick={onSubmit}
@@ -750,6 +866,29 @@ export function ChatPanel({ farmId, farmName, role, plots, loading, worker = fal
               >
                 <SendHorizontal className="rtl:-scale-x-100" size={16} aria-hidden />
               </button>
+            </div>
+            <div
+              id={speechStatusId}
+              className={
+                speech.error || speech.listening
+                  ? 'mt-2 space-y-1'
+                  : undefined
+              }
+            >
+              <div aria-live="polite">
+                {speech.error ? (
+                  <p className="text-xs text-hanko" role="alert">
+                    {speech.error}
+                  </p>
+                ) : speech.listening ? (
+                  <p className="text-xs text-ink-soft">
+                    {t('chat.listening')}{' '} {speechLangLabel(speechLang)}
+                    {speech.interim ? (
+                      <span className="text-mute"> “{speech.interim}”</span>
+                    ) : null}
+                  </p>
+                ) : null}
+              </div>
             </div>
             <input
               ref={fileRef}
