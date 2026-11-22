@@ -1717,6 +1717,7 @@ export const api = {
     const q = farmId != null ? `?farm_id=${farmId}` : ''
     return req<MembersPage>(`/api/members${q}`)
   },
+  publicCv: (userId: number) => req<PublicCv>(`/api/cv/${userId}`),
   farms: () => req<Farm[]>('/api/farms'),
   farm: (id: number) => req<Farm>(`/api/farms/${id}`),
   createFarm: (body: { name: string; region: string; lat: number; lon: number }) =>
@@ -2010,6 +2011,7 @@ export const api = {
     req<Engagement>(`/api/engagements/${id}/upgrade`, { method: 'POST' }),
   createReport: (body: ReportBody) =>
     req<Report>('/api/reports', { method: 'POST', body: JSON.stringify(body) }),
+  myReports: () => req<Report[]>('/api/reports/mine'),
   boardAddress: (farmId: number) => req<{ url: string | null }>(`/api/farms/${farmId}/board-address`),
   devices: (farmId: number, live = false) => req<Device[]>(`/api/farms/${farmId}/devices${live ? '?live=true' : ''}`),
   createDevice: (farmId: number, body: DeviceWrite) =>

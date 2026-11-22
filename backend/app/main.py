@@ -10,7 +10,7 @@ from fastapi.responses import RedirectResponse
 from . import bridge
 from .config import settings
 from .db import init_schema
-from .routers import auth, chat, devices, discovery, engagements, farmlife, farms, jobs, market, onboarding, profiles, readings, water, weather, workers
+from .routers import auth, chat, devices, discovery, engagements, farmlife, farms, jobs, market, onboarding, profiles, readings, reports, water, weather, workers
 
 init_schema()
 
@@ -51,6 +51,7 @@ app.include_router(onboarding.router)
 app.include_router(discovery.router)
 app.include_router(engagements.router)
 app.include_router(farmlife.router)
+app.include_router(reports.router)
 app.mount("/uploads", StaticFiles(directory=market.uploads_dir().parent), name="uploads")
 
 

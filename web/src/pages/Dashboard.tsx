@@ -22,9 +22,11 @@ import { WaterPanel } from '../components/WaterPanel'
 import { WeatherPanel } from '../components/WeatherPanel'
 import { MarketPanel } from '../components/MarketPanel'
 import { JobsPanel } from '../components/JobsPanel'
+import { MembersPanel } from '../components/MembersPanel'
+import { ProfilePanel } from '../components/ProfilePanel'
 import { WorkersPanel } from '../components/WorkersPanel'
 import { pinnedFarmId, workspaceView } from '../lib/farmWorkspace'
-import { getPreferredFarm } from '../lib/onboarding'
+import { getPreferredFarm, setPreferredFarm } from '../lib/onboarding'
 import { useDashboardPoll } from '../lib/useDashboardPoll'
 import { useDevices } from '../lib/useDevices'
 import { useView } from '../lib/view'
@@ -152,6 +154,18 @@ export function Dashboard({
     main = <DevicesPanel farmId={farmId} role={role} plots={plots} />
   } else if (shown === 'weather') {
     main = <WeatherPanel farmId={farmId} />
+  } else if (shown === 'members') {
+    main = (
+      <MembersPanel
+        farmId={farmId}
+        role={role}
+        onSeeFarm={(id) => {
+          setPreferredFarm(user.id, id)
+          setFarmId(id)
+          window.location.hash = '#/'
+        }}
+      />
+    )
   } else if (shown === 'market') {
     main = (
       <MarketPanel
@@ -166,6 +180,8 @@ export function Dashboard({
     main = (
       <JobsPanel farmId={farmId} role={role} farmRegion={farmRecord?.region ?? ''} />
     )
+  } else if (shown === 'profile') {
+    main = <ProfilePanel />
   } else {
     main = (
       <div className="flex h-full min-h-0 flex-col">

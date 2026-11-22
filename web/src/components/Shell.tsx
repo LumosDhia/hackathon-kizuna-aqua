@@ -12,6 +12,7 @@ import {
   MessageCircle,
   Search,
   Store,
+  ContactRound,
   UserRound,
   Users,
 } from 'lucide-react'
@@ -154,6 +155,9 @@ export function Shell({
           </RailGroup>
           {workOnly ? null : (
           <RailGroup label={t('shell.community')} padded>
+            <RailBtn label={t('shell.members')} href={VIEW_HREF.members} active={screen === 'members'}>
+              <ContactRound size={18} />
+            </RailBtn>
             <RailBtn
               label={t('shell.market')}
               href={VIEW_HREF.market}
@@ -273,6 +277,15 @@ export function Shell({
                     <p className="mt-2 inline-block rounded-full bg-leaf-soft/70 px-2 py-0.5 text-[11px] font-medium text-forest">
                       {worker ? t('shell.worker') : roleLabel(role)}
                     </p>
+                    <a
+                      href={VIEW_HREF.profile}
+                      role="menuitem"
+                      onClick={() => setMenu(null)}
+                      className="mt-3 flex w-full items-center gap-2 rounded-full px-2 py-1.5 text-start text-sm text-ink hover:bg-cream"
+                    >
+                      <UserRound size={14} aria-hidden />
+                      {t('shell.profile')}
+                    </a>
                     <button
                       type="button"
                       role="menuitem"
