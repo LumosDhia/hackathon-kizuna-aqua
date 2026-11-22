@@ -492,6 +492,8 @@ export type ActivityLog = {
   items: ActivityItem[]
 }
 
+export type WeekMood = 'good' | 'ok' | 'bad'
+
 export type WeeklyReportMeta = Attribution & EstimateBasis & {
   id: number
   week_start: string
@@ -654,6 +656,13 @@ export type FarmAbout = {
 
 export type AiStatus = {
   configured: boolean
+}
+
+export type OnboardingSuggest = {
+  plots: OnboardingPlot[]
+  water_sources: { kind: WaterKind; name: string; capacity_l: number | null }[]
+  livestock: OnboardingHerd[]
+  notes: string
 }
 
 export type WaterSource = Attribution & EstimateBasis & {
@@ -1724,6 +1733,11 @@ export const api = {
       body: JSON.stringify({ email, password, name, account_type: accountType }),
     }),
   me: () => req<User>('/api/auth/me'),
+  setAccountPhoto: (data: string) =>
+    req<{ photo: string | null }>('/api/me/photo', {
+      method: 'PUT',
+      body: JSON.stringify({ data }),
+    }),
   setAccountType: (accountType: AccountType) =>
     req<AccountSwitch>('/api/account/type', {
       method: 'PUT',
@@ -1810,6 +1824,11 @@ export const api = {
   deleteFarmSketch: (farmId: number) =>
     req<void>(`/api/farms/${farmId}/sketch`, { method: 'DELETE' }),
   aiStatus: () => req<AiStatus>('/api/ai/status'),
+  suggestOnboarding: (body: { description?: string; image?: string }) =>
+    req<OnboardingSuggest>('/api/onboarding/suggest', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   createPlot: (farmId: number, body: PlotWrite) =>
     req<FarmPlot>(`/api/farms/${farmId}/plots`, {
       method: 'POST',
@@ -1825,6 +1844,8 @@ export const api = {
     req<Overview>(`/api/farms/${farmId}/overview`, { signal }),
   moisture24h: (farmId: number, signal?: AbortSignal) =>
     req<{ hours: (number | null)[]; plots: number }>(`/api/farms/${farmId}/moisture-24h`, { signal }),
+  plotReadings: (plotId: number, signal?: AbortSignal) =>
+    req<PlotReading[]>(`/api/plots/${plotId}/readings?limit=1000`, { signal }),
   decide: (plotId: number) =>
     req<DecisionResult>(`/api/plots/${plotId}/decide`, { method: 'POST' }),
   workerChat: (messages: ChatMessage[], attachments: ChatAttachment[]) =>
@@ -2039,6 +2060,8 @@ export const api = {
   inviteWorker: (farmId: number, jobId: number, body: { user_id: number; message: string }) =>
     req<JobOffer>(`/api/farms/${farmId}/jobs/${jobId}/offers`, { method: 'POST', body: JSON.stringify(body) }),
   farmJobOffers: (farmId: number) => req<JobOffer[]>(`/api/farms/${farmId}/jobs/offers`),
+  withdrawJobOffer: (farmId: number, offerId: number) =>
+    req<void>(`/api/farms/${farmId}/jobs/offers/${offerId}`, { method: 'DELETE' }),
   myJobOffers: () => req<JobOffer[]>('/api/jobs/my-offers'),
   answerJobOffer: (offerId: number, status: 'accepted' | 'declined') =>
     req<JobOffer>(`/api/jobs/offers/${offerId}`, { method: 'PATCH', body: JSON.stringify({ status }) }),

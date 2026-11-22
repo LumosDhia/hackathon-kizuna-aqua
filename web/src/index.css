@@ -541,6 +541,14 @@ body {
   background-image: linear-gradient(to right, var(--color-ochre), var(--color-teal));
 }
 
+.bg-forest-card {
+  background-image: linear-gradient(to bottom right, var(--color-forest-mid), var(--color-forest-deep));
+}
+
+.bg-leaf-bar {
+  background-image: linear-gradient(to right, var(--color-leaf-soft), var(--color-leaf));
+}
+
 .bg-photo-scrim {
   background-image: linear-gradient(
     to top,
@@ -548,6 +556,18 @@ body {
     rgb(15 51 41 / 0.2),
     transparent
   );
+}
+
+.dash-cell {
+  min-height: 0;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .dash-cell {
+    overflow: hidden;
+    container-type: size;
+  }
 }
 
 @container (max-height: 11rem) {
@@ -747,6 +767,11 @@ body {
   a[aria-label='Aqua home page'] svg {
     animation: calm-breathe 6s ease-in-out infinite;
   }
+}
+
+@keyframes dash-sparkline-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes aqua-brush {
