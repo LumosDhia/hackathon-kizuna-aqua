@@ -7,10 +7,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 
-from . import bridge
+from . import bridge, weekly
 from .config import settings
 from .db import init_schema
-from .routers import auth, chat, cv, devices, discovery, engagements, farmlife, farms, home, jobs, market, messages, onboarding, profiles, readings, reports, water, weather, worker_chat, workers
+from .routers import auth, chat, cv, devices, discovery, engagements, farmlife, farms, home, weeklyreports, videos as videos_router, jobs, market, messages, onboarding, profiles, readings, reports, water, weather, worker_chat, workers
 
 init_schema()
 
@@ -18,9 +18,12 @@ init_schema()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     bridge_worker = bridge.start()
+    report_stop = weekly.start_scheduler()
     try:
         yield
     finally:
+        if report_stop:
+            report_stop.set()
         if bridge_worker:
             bridge_stop, worker = bridge_worker
             bridge_stop.set()
@@ -55,6 +58,8 @@ app.include_router(engagements.router)
 app.include_router(messages.router)
 app.include_router(home.router)
 app.include_router(farmlife.router)
+app.include_router(weeklyreports.router)
+app.include_router(videos_router.router)
 app.include_router(reports.router)
 app.mount("/uploads", StaticFiles(directory=market.uploads_dir().parent), name="uploads")
 

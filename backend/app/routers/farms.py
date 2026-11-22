@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import models, schemas
+from .. import models, schemas, weekly
 from ..crops import CROPS
 from ..db import get_db
 from ..decision import decide
@@ -224,6 +224,8 @@ def farm_overview(farm_id: int, user: models.User = Depends(current_user), db: S
     plot_ids = [p.id for p in farm.plots]
     decisions = db.scalars(select(models.Decision).where(models.Decision.plot_id.in_(plot_ids))
                            .order_by(models.Decision.ts.desc()).limit(40)).all() if plot_ids else []
+    week = weekly.current_week()
+    estimated_savings = weekly.farm_week_savings(db, farm.id, week)
     measured = [p for p in plots if p["soil_moisture"] is not None]
     names = {p.id: p.name for p in farm.plots}
     saved = round(sum(d.litres_saved for d in decisions), 1)
@@ -234,6 +236,8 @@ def farm_overview(farm_id: int, user: models.User = Depends(current_user), db: S
         "weather": weather,
         "plots": plots,
         "litres_saved": saved,
+        "weekly_savings": {"week_start": week.isoformat(), "litres": estimated_savings,
+                           **models.estimate("Aqua uses the latest irrigation recommendation per plot and Tunis calendar day.")},
         "measurement_coverage": {"plots": len(plots), "plots_with_soil_moisture": len(measured),
                                  "latest_soil_sample_at": max((p["last_ts"] for p in measured), default=None)},
         **models.estimate("Aqua sums estimated savings from recent irrigation decisions."),

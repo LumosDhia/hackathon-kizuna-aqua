@@ -6,6 +6,7 @@ import {
   api,
   canAddPlot,
   canEditFarm,
+  isAdminUser,
   type Farm,
   type Overview,
   type Role,
@@ -26,6 +27,7 @@ import { JobsPanel } from '../components/JobsPanel'
 import { MessagesPanel } from '../components/MessagesPanel'
 import { MembersPanel } from '../components/MembersPanel'
 import { ProfilePanel } from '../components/ProfilePanel'
+import { AdminReportsPanel } from '../components/reports/AdminReportsPanel'
 import { WorkersPanel } from '../components/WorkersPanel'
 import { farmWorkOnly, pinnedFarmId, workspaceView } from '../lib/farmWorkspace'
 import { getPreferredFarm, setPreferredFarm } from '../lib/onboarding'
@@ -193,6 +195,8 @@ export function Dashboard({
     main = <ProfilePanel />
   } else if (shown === 'cv') {
     main = <CvPanel />
+  } else if (shown === 'admin') {
+    main = <AdminReportsPanel allowed={isAdminUser(user)} />
   } else {
     main = (
       <div className="flex h-full min-h-0 flex-col">

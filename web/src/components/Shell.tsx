@@ -17,6 +17,7 @@ import {
   MessageCircle,
   MessageSquare,
   Search,
+  ShieldCheck,
   Store,
   ContactRound,
   Tractor,
@@ -24,6 +25,7 @@ import {
   Users,
 } from 'lucide-react'
 import type { AccountType, User } from '../api'
+import { isAdminUser } from '../api'
 import { roleLabel } from '../lib/status'
 import { farmWorkOnly, workspaceView } from '../lib/farmWorkspace'
 import { noticeFlags } from '../lib/notices'
@@ -90,6 +92,7 @@ export function Shell({
   const workOnly = !worker && farmWorkOnly(user)
   const screen = worker ? workerView(view) : workspaceView(view, user)
   const dash = !worker && screen === 'dashboard'
+  const admin = isAdminUser(user)
 
   useEffect(() => {
     function onDoc(e: MouseEvent) {
@@ -162,6 +165,11 @@ export function Shell({
               <RailBtn label={t('shell.profile')} href={VIEW_HREF.profile} active={screen === 'profile'}>
                 <UserRound size={18} />
               </RailBtn>
+              {admin ? (
+                <RailBtn label={t('shell.admin')} href={VIEW_HREF.admin} active={screen === 'admin'}>
+                  <ShieldCheck size={18} />
+                </RailBtn>
+              ) : null}
             </>
           ) : (
             <>
@@ -240,6 +248,11 @@ export function Shell({
             </RailBtn>
           </RailGroup>
           )}
+          {admin ? (
+            <RailBtn label={t('shell.admin')} href={VIEW_HREF.admin} active={screen === 'admin'}>
+              <ShieldCheck size={18} />
+            </RailBtn>
+          ) : null}
             </>
           )}
           <div className="hidden flex-1 lg:block" />

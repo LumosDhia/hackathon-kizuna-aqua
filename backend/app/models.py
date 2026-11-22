@@ -546,6 +546,36 @@ class Activity(Attribution, Base):
     plot: Mapped["Plot | None"] = relationship()
 
 
+class WeeklyReport(Attribution, Base):
+    """A finished weekly report with its PDF, one per farm and week."""
+    __tablename__ = "weekly_reports"
+    __table_args__ = (UniqueConstraint("farm_id", "week_start"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    farm_id: Mapped[int] = mapped_column(ForeignKey("farms.id"), index=True)
+    week_start: Mapped[date] = mapped_column(Date)                                  # the Monday
+    file_name: Mapped[str] = mapped_column(String(80))
+    score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    mood: Mapped[str] = mapped_column(String(6), default="ok")                      # good | ok | bad
+    kind: Mapped[str] = mapped_column(String(8), default="auto")                    # auto (end of week) | manual
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class VideoJob(Attribution, Base):
+    """A weekly film being made (or made) for a farm."""
+    __tablename__ = "video_jobs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    farm_id: Mapped[int] = mapped_column(ForeignKey("farms.id"), index=True)
+    week_start: Mapped[date] = mapped_column(Date)
+    mood: Mapped[str] = mapped_column(String(6), default="ok")
+    status: Mapped[str] = mapped_column(String(10), default="queued")              # queued | rendering | done | failed
+    error: Mapped[str] = mapped_column(String(400), default="")
+    file_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 def job_not_past():
     """Open jobs whose last day (end date, or start date for a one-day task) has not passed yet."""
     from sqlalchemy import func
