@@ -843,3 +843,10 @@ html[dir="rtl"] :is(input[type="email"], input[type="tel"], input[type="number"]
   }
 }
 
+@media (max-width: 639px) {
+  html .account-popover {
+    inset-block-start: 100%;
+    inset-inline-end: 0.5rem;
+    max-inline-size: calc(100% - 1rem);
+  }
+}
