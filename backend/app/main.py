@@ -7,9 +7,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 
-from . import bridge, weekly
+from . import ai, bridge, weekly
 from .config import settings
 from .db import init_schema
+from .security import read_token
 from .routers import auth, chat, cv, devices, discovery, engagements, farmlife, farms, home, weeklyreports, videos as videos_router, jobs, market, messages, onboarding, profiles, readings, reports, water, weather, worker_chat, workers
 
 init_schema()
@@ -34,6 +35,37 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Aqua API", version="0.1.0", lifespan=lifespan)
 
 
+class VisitorApiKey:
+    """Takes the visitor's own Anthropic API key from the X-Anthropic-Key header for this request only. It is never stored or logged."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        key = ""
+        for name, value in scope.get("headers", []):
+            if name == b"x-anthropic-key":
+                key = value.decode("latin-1").strip()[:300]
+                break
+        uid = None
+        for name, value in scope.get("headers", []):
+            if name == b"authorization":
+                auth = value.decode("latin-1")
+                if auth.lower().startswith("bearer "):
+                    uid = read_token(auth[7:].strip())
+                break
+        token = ai.request_api_key.set(key)
+        who = ai.request_user_id.set(uid)
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            ai.request_api_key.reset(token)
+            ai.request_user_id.reset(who)
+
+
+app.add_middleware(VisitorApiKey)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in settings.cors_origins.split(",")],

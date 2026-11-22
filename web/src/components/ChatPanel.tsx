@@ -47,6 +47,7 @@ import {
 import { AssistantReply } from './chat/AssistantReply'
 import { PlantsStrip } from './chat/PlantsStrip'
 import { parseProposedTasks } from './chat/ProposedTasks'
+import { parseProposedChanges } from './chat/ProposedChanges'
 import {
   loadConversations,
   newChatId,
@@ -314,12 +315,14 @@ export function ChatPanel({ farmId, farmName, role, plots, loading, worker = fal
         : await api.chat(targetFarm, history.slice(-20), attachments)
       if (my !== seqRef.current) return
       const proposed = parseProposedTasks(data.proposed_tasks)
+      const changes = parseProposedChanges(data.proposed_changes)
       const reply: ChatLine = {
         id: newChatId(),
         role: 'assistant',
         content: typeof data.reply === 'string' ? data.reply : '',
         // Kept on the in-memory line only; saveConversation writes role/content/attachments.
         ...(proposed.length > 0 ? { proposed_tasks: proposed } : {}),
+        ...(changes.length > 0 ? { proposed_changes: changes } : {}),
       }
       commit([...messagesRef.current, reply], targetFarm)
       startTyping(reply.id, reply.content)

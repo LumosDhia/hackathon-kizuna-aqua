@@ -13,6 +13,7 @@ import {
   Info,
   LayoutDashboard,
   ListFilter,
+  KeyRound,
   LogOut,
   MessageCircle,
   MessageSquare,
@@ -35,6 +36,7 @@ import { Logo } from './Logo'
 import { NotificationsPanel } from './NotificationsPanel'
 import { Portrait } from './Portrait'
 import { SwitchSideDialog } from './SwitchSideDialog'
+import { AiKeyDialog } from './AiKeyDialog'
 
 type ShellProps = {
   farmName: string
@@ -83,6 +85,7 @@ export function Shell({
   const notices = useNotices(user.id, farmId, flags, menu === 'bell', roleKnown)
   const fresh = notices.ready ? notices.unread : 0
   const [switchTo, setSwitchTo] = useState<AccountType | null>(null)
+  const [aiKeyOpen, setAiKeyOpen] = useState(false)
   const barRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const mainRef = useRef<HTMLElement>(null)
@@ -408,6 +411,18 @@ export function Shell({
                     <button
                       type="button"
                       role="menuitem"
+                      onClick={() => {
+                        setMenu(null)
+                        setAiKeyOpen(true)
+                      }}
+                      className="mt-1 flex w-full items-center gap-2 rounded-full px-2 py-1.5 text-start text-sm text-ink hover:bg-cream"
+                    >
+                      <KeyRound size={14} aria-hidden />
+                      {t('aiKey.menu')}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
                       onClick={onLogout}
                       className="mt-1 flex w-full items-center gap-2 rounded-full px-2 py-1.5 text-start text-sm text-ink hover:bg-cream"
                     >
@@ -440,6 +455,7 @@ export function Shell({
         onClose={() => setSwitchTo(null)}
         onDone={onUser}
       />
+      <AiKeyDialog open={aiKeyOpen} onClose={() => setAiKeyOpen(false)} />
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { t } from './i18n'
+import { getAiKey } from './lib/aiKey'
 export const API_BASE: string = import.meta.env.VITE_API_BASE ?? ''
 
 const TOKEN_KEY = 'aqua_token'
@@ -1544,7 +1545,7 @@ async function req<T>(path: string, init?: RequestInit, deviceAction = false): P
     forgetReads()
     return send<T>(path, init, deviceAction)
   }
-  const key = `${getToken() ?? ''} ${path}`
+  const key = `${getToken() ?? ''} ${getAiKey() ? 'k' : ''} ${path}`
   const hit = reads.get(key)
   if (hit && (hit.at === null || Date.now() - hit.at < READ_REUSE_MS)) return withAbort(hit.promise as Promise<T>, init?.signal)
   const { signal, ...rest } = init ?? {}
@@ -1565,6 +1566,8 @@ async function send<T>(path: string, init?: RequestInit, deviceAction = false): 
   }
   const t = getToken()
   if (t) headers.set('Authorization', `Bearer ${t}`)
+  const aiKey = getAiKey()
+  if (aiKey) headers.set('X-Anthropic-Key', aiKey)
   let r: Response
   try {
     r = await fetch(API_BASE + path, { ...init, headers })
@@ -1826,6 +1829,8 @@ export const api = {
     req<DecisionResult>(`/api/plots/${plotId}/decide`, { method: 'POST' }),
   workerChat: (messages: ChatMessage[], attachments: ChatAttachment[]) =>
     req<ChatReply>('/api/me/chat', { method: 'POST', body: JSON.stringify({ messages, attachments }) }),
+  runChange: (r: ProposedChange['request']) =>
+    req<unknown>(r.path, { method: r.method, ...(r.body ? { body: JSON.stringify(r.body) } : {}) }),
   chat: (farmId: number, messages: ChatMessage[], attachments: ChatAttachment[]) =>
     req<ChatReply>(`/api/farms/${farmId}/chat`, {
       method: 'POST',

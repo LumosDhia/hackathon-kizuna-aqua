@@ -1,5 +1,5 @@
 import { t } from '../../i18n'
-import type { ChatRole, ProposedTask } from '../../api'
+import type { ChatRole, ProposedChange, ProposedTask } from '../../api'
 
 const PREFIX = 'aqua_chat_'
 const LIMIT = 40
@@ -16,6 +16,7 @@ export type ChatLine = {
   content: string
   attachments?: ChatAttachmentMeta[]
   proposed_tasks?: ProposedTask[]
+  proposed_changes?: ProposedChange[]
 }
 
 export function newChatId(): string {

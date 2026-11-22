@@ -1,8 +1,9 @@
 import { t } from '../../i18n'
 import type { KeyboardEvent } from 'react'
-import { canAssignTasks } from '../../api'
+import { canAssignTasks, canDecide } from '../../api'
 import { FormatMessage } from './formatMessage'
 import { ProposedTasks } from './ProposedTasks'
+import { ProposedChanges } from './ProposedChanges'
 import { safeReveal } from './safeReveal'
 import type { ChatLine } from './storage'
 import { LeafAvatar, WritingBubble } from './WritingBubble'
@@ -15,6 +16,7 @@ export function AssistantReply({
   shown,
   fadeExtras,
   onSkip,
+  worker = false,
 }: {
   line: ChatLine
   farmId: number | null
@@ -29,7 +31,8 @@ export function AssistantReply({
   const text = typing ? safeReveal(raw, line.content) : line.content
   const waiting = typing && text.length === 0
   const hasTasks = Boolean(line.proposed_tasks && line.proposed_tasks.length > 0)
-  const showBubble = line.content.length > 0 || !hasTasks || typing
+  const hasChanges = Boolean(line.proposed_changes && line.proposed_changes.length > 0)
+  const showBubble = line.content.length > 0 || !(hasTasks || hasChanges) || typing
   const extras = !typing
 
   function onBubbleKey(e: KeyboardEvent<HTMLDivElement>) {
@@ -67,6 +70,16 @@ export function AssistantReply({
             <div aria-hidden={typing || undefined}>
               <FormatMessage text={text} caret={typing} />
             </div>
+          </div>
+        ) : null}
+        {extras && hasChanges && line.proposed_changes ? (
+          <div className={fadeExtras ? 'aqua-enter' : undefined}>
+            <ProposedChanges
+              farmId={farmId}
+              messageId={line.id}
+              changes={line.proposed_changes}
+              canChange={worker || canDecide(role)}
+            />
           </div>
         ) : null}
         {extras && hasTasks && line.proposed_tasks ? (

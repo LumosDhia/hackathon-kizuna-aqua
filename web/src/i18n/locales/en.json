@@ -1821,5 +1821,21 @@
     "herdWeather": "Aqua estimates drinking water from the recorded count and weather.",
     "irrigation": "Aqua models irrigation from crop, area, soil and weather.",
     "storage": "Aqua divides the recorded level by the recorded capacity."
+  },
+  "aiKey": {
+    "menu": "AI key",
+    "title": "Try the AI with your own key",
+    "intro": "The chat advisor, CV reading and farm drawing reading use Claude. Add your own Anthropic API key to try them.",
+    "privacy": "The key is sent to the Aqua server with your requests only to call Claude, and it is never saved there. Calls are billed to your Anthropic account.",
+    "label": "Anthropic API key",
+    "replace": "Replace with another key",
+    "saved": "A key is saved in this browser ({{key}}).",
+    "remove": "Remove key",
+    "save": "Save key",
+    "getOne": "Get a key at",
+    "badFormat": "An Anthropic API key starts with sk-ant-.",
+    "needsHttps": "This page is not using https, so a key typed here could be read on the way. Open Aqua with https to add a key.",
+    "remember": "Remember the key on this device",
+    "rememberHelp": "Off: the key is forgotten when you close the tab. Only turn this on for your own device."
   }
 }
