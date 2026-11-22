@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AquaQissma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<style>
+:root {
+  --dark: #1E4433;
+  --green: #3D7A4C;
+  --leaf: #8DBF5A;
+  --soft: #EAF2E0;
+  --paper: #FAFBF6;
+  --white: #FFFFFF;
+  --ink: #22322A;
+  --muted: #55665A;
+  --line: #D5E3C6;
+  --ease: cubic-bezier(.22, .61, .36, 1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #DDE6D3; font-family: 'DM Sans', Arial, sans-serif; color: var(--ink); }
+body { overflow: hidden; }
+
+/* stage: a fixed 1920x1080 canvas scaled to the window */
+#stage { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.slide {
+  position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden;
+  background: var(--paper); padding: 128px 128px 160px;
+  display: flex; flex-direction: column;
+  opacity: 0; visibility: hidden; transition: opacity 700ms var(--ease), visibility 0s linear 700ms;
+}
+.slide.active { opacity: 1; visibility: visible; transition: opacity 700ms var(--ease), visibility 0s; }
+
+/* calm staggered arrival of the parts marked .a */
+.slide .a { opacity: 0; transform: translateY(18px); }
+.slide.active .a { animation: rise 900ms var(--ease) both; animation-delay: calc(150ms + var(--i, 0) * 110ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.slide.active .grow { animation: grow 1100ms var(--ease) both; animation-delay: calc(200ms + var(--i, 0) * 110ms); }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.slide.active .zoom { animation: zoom 6s var(--ease) both; }
+@keyframes zoom { from { transform: scale(1.06); } to { transform: scale(1); } }
+
+.middle { margin-top: auto; margin-bottom: auto; }
+
+/* shared pieces */
+.topband { position: absolute; left: 0; top: 0; width: 100%; height: 22px; background: var(--soft); }
+.topline { position: absolute; left: 0; top: 22px; width: 100%; height: 4px; background: var(--leaf); transform-origin: left; }
+.foot { position: absolute; left: 128px; right: 128px; bottom: 60px; display: flex; justify-content: space-between; font-size: 22px; color: var(--muted); }
+.foot b { color: var(--green); font-weight: 700; }
+.eyebrow { font-size: 24px; font-weight: 700; color: var(--green); letter-spacing: 3px; margin: 0 0 16px; text-transform: uppercase; }
+h2 { font-size: 68px; font-weight: 700; color: var(--dark); line-height: 1.05; margin: 0 0 22px; letter-spacing: -1px; }
+.lead { font-size: 30px; color: var(--muted); line-height: 1.45; margin: 0; max-width: 1300px; }
+.cards { display: grid; gap: 32px; }
+.card { background: var(--white); border: 2px solid var(--line); border-radius: 28px; padding: 48px; }
+.card h3 { font-size: 38px; font-weight: 700; color: var(--dark); margin: 0 0 14px; }
+.card p { font-size: 27px; color: var(--muted); line-height: 1.5; margin: 0; }
+.icon { width: 68px; height: 68px; border-radius: 20px; background: var(--soft); display: flex; align-items: center; justify-content: center; margin-bottom: 26px; }
+.icon svg { width: 36px; height: 36px; stroke: var(--green); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.num, .card .num { font-size: 28px; font-weight: 700; color: var(--leaf); margin: 0 0 10px; }
+.points { display: flex; flex-direction: column; gap: 26px; margin: 0; padding: 0; list-style: none; }
+.points li { display: flex; gap: 22px; font-size: 30px; line-height: 1.4; }
+.points li::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--leaf); margin-top: 13px; flex-shrink: 0; }
+.chip, .card .chip { display: inline-block; font-size: 24px; line-height: 1.3; font-weight: 700; color: var(--dark); background: var(--soft); border-radius: 999px; padding: 8px 20px; }
+.stat, .card .stat { font-size: 104px; font-weight: 700; color: var(--green); line-height: 1; margin: 0 0 12px; letter-spacing: -2px; }
+.statlabel, .card .statlabel { font-size: 28px; color: var(--muted); line-height: 1.4; margin: 0; }
+.shot { display: block; border-radius: 20px; border: 2px solid var(--line); background: var(--white); object-fit: contain; box-shadow: 0 24px 60px rgba(30, 68, 51, .10); }
+
+/* controls (hidden in the PDF) */
+#progress { position: fixed; left: 0; bottom: 0; height: 4px; background: var(--leaf); transition: width 700ms var(--ease); z-index: 5; }
+#nav { position: fixed; right: 20px; bottom: 16px; display: flex; gap: 8px; z-index: 5; font: 500 14px 'DM Sans', Arial, sans-serif; color: var(--muted); align-items: center; }
+#nav button { border: 1px solid var(--line); background: rgba(250, 251, 246, .9); color: var(--dark); border-radius: 999px; width: 36px; height: 36px; cursor: pointer; font-size: 16px; }
+#nav button:hover { background: var(--soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  .slide, .slide.active { transition: none; }
+  .slide.active .a, .slide.active .grow, .slide.active .zoom { animation: none; opacity: 1; transform: none; }
+}
+
+/* PDF: every slide on its own 1920x1080 page, finished state, no controls */
+@page { size: 1920px 1080px; margin: 0; }
+@media print {
+  html, body { background: var(--paper); overflow: visible; height: auto; }
+  #stage { position: static; transform: none !important; width: 1920px; height: auto; }
+  .slide { position: relative; display: flex; opacity: 1 !important; visibility: visible !important; transition: none; page-break-after: always; break-after: page; }
+  .slide .a { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .slide .grow, .slide .zoom { animation: none !important; transform: none !important; }
+  #progress, #nav { display: none; }
+}
+
+/* ?still: no motion and no controls, for screenshots and the PDF */
+html.still .slide, html.still .slide.active { transition: none; }
+html.still .slide .a, html.still .slide .grow, html.still .slide .zoom { animation: none !important; opacity: 1 !important; transform: none !important; }
+html.still #progress, html.still #nav { display: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1. Cover -->
+<section class="slide" style="padding:0">
+  <div style="position:absolute;left:0;top:0;width:1920px;height:610px;overflow:hidden">
+    <img class="zoom" src="img/cover.jpg" alt="Terraced fields holding water between green hills" style="width:1920px;height:610px;object-fit:cover;display:block">
+  </div>
+  <svg width="1920" height="210" viewBox="0 0 1920 210" style="position:absolute;left:0;top:452px" aria-hidden="true">
+    <path d="M0 110 C 420 40 760 170 1180 110 S 1700 50 1920 90 L1920 210 L0 210 Z" fill="#D8E8C4" opacity=".9"/>
+    <path d="M0 142 C 460 82 820 192 1240 142 S 1720 92 1920 122 L1920 210 L0 210 Z" fill="#FAFBF6"/>
+    <path d="M0 128 C 440 62 790 182 1210 126 S 1710 70 1920 105" fill="none" stroke="#8DBF5A" stroke-width="4"/>
+  </svg>
+  <div style="position:absolute;left:128px;top:650px;width:1080px">
+    <p class="eyebrow a" style="--i:0">Kizuna Hackathon 2026 · Water, energy, agriculture</p>
+    <h1 class="a" style="--i:1;font-size:128px;font-weight:700;color:var(--dark);margin:0;letter-spacing:-3px;line-height:1">AquaQissma</h1>
+    <p class="a" style="--i:2;font-size:40px;color:var(--green);margin:18px 0 0;font-weight:500">The water assistant for small farms</p>
+    <p class="a" style="--i:3;font-size:25px;color:var(--muted);margin:42px 0 0;line-height:1.5">Mohamed Dhia Aouina · Ahmed Amine Bousetta · Mohamed Hedi Kaouech · Ilyess Dridi</p>
+  </div>
+  <div class="a" style="--i:2;position:absolute;right:128px;top:660px;display:flex;align-items:center;gap:56px">
+    <img src="img/esprit-logo.png" alt="Esprit" style="width:250px;height:103px;object-fit:contain">
+    <img src="img/kizuna-logo.png" alt="Hackathon Kizuna 2026" style="width:240px;height:236px;object-fit:contain">
+  </div>
+</section>
+
+<!-- 2. Contents -->
+<section class="slide" style="flex-direction:row;gap:96px;padding:0">
+  <div style="width:620px;height:1080px;background:var(--dark);padding:128px 80px;color:#EAF2E0;position:relative;overflow:hidden">
+    <p class="eyebrow a" style="--i:0;color:var(--leaf)">AquaQissma</p>
+    <h2 class="a" style="--i:1;color:#FAFBF6;font-size:84px">Contents</h2>
+    <p class="a" style="--i:2;font-size:28px;line-height:1.5;color:#BFD6C2;margin:0">From a dry plot to a decision, in six parts.</p>
+    <svg width="620" height="260" viewBox="0 0 620 260" style="position:absolute;left:0;bottom:0" aria-hidden="true"><path d="M0 120 C 160 60 300 180 460 120 S 600 80 620 90 L620 260 L0 260 Z" fill="#2B5A43"/><path d="M0 170 C 180 110 320 220 480 170 S 600 140 620 150 L620 260 L0 260 Z" fill="#3D7A4C"/></svg>
+  </div>
+  <div class="cards" style="grid-template-columns:1fr 1fr;align-content:center;padding:128px 128px 128px 0;flex:1;gap:28px">
+    <div class="card a" style="--i:1"><p class="num">01</p><h3>The problem</h3><p>Why small farms water by habit.</p></div>
+    <div class="card a" style="--i:2"><p class="num">02</p><h3>Our solution</h3><p>How AquaQissma decides.</p></div>
+    <div class="card a" style="--i:3"><p class="num">03</p><h3>The app</h3><p>Dashboard, farm map, water and weather.</p></div>
+    <div class="card a" style="--i:4"><p class="num">04</p><h3>AI that helps</h3><p>An advisor, CV reading and drawings.</p></div>
+    <div class="card a" style="--i:5"><p class="num">05</p><h3>The farm board</h3><p>Sensors and a pump on an ESP32.</p></div>
+    <div class="card a" style="--i:6"><p class="num">06</p><h3>Built to last</h3><p>Tests, speed, security and the team.</p></div>
+  </div>
+</section>
+
+<!-- 3. Problem -->
+<section class="slide" style="padding:0;flex-direction:row">
+  <div style="width:820px;height:1080px;overflow:hidden;position:relative">
+    <img class="zoom" src="img/olive.jpg" alt="Olive groves on a dry Tunisian coast" style="width:820px;height:1080px;object-fit:cover;display:block">
+    <svg width="160" height="1080" viewBox="0 0 160 1080" style="position:absolute;right:0;top:0" aria-hidden="true"><path d="M160 0 L80 0 C 140 220 20 420 90 620 S 150 900 70 1080 L160 1080 Z" fill="#FAFBF6"/><path d="M80 0 C 140 220 20 420 90 620 S 150 900 70 1080" fill="none" stroke="#8DBF5A" stroke-width="4"/></svg>
+  </div>
+  <div style="flex:1;padding:150px 128px 160px 72px">
+    <p class="eyebrow a" style="--i:0">01 · The problem</p>
+    <h2 class="a" style="--i:1">Small farms water by habit</h2>
+    <p class="lead a" style="--i:2;margin-bottom:56px">Water is precious, from the olive groves of Tunisia to the terraces of Japan. Yet most small farms still decide by eye.</p>
+    <ul class="points">
+      <li class="a" style="--i:3">No sensor in the field, so watering is a guess.</li>
+      <li class="a" style="--i:4">The pump runs, then the rain arrives anyway.</li>
+      <li class="a" style="--i:5">An empty tank or a dry plot is noticed too late.</li>
+      <li class="a" style="--i:6">Advice, workers and spare water are hard to find nearby.</li>
+    </ul>
+  </div>
+  <div class="foot" style="left:948px"><span><b>AquaQissma</b> · Kizuna 2026</span><span>3</span></div>
+</section>
+
+<!-- 4. Solution statement -->
+<section class="slide" style="background:var(--dark);display:flex;flex-direction:column;justify-content:center">
+  <svg width="1920" height="300" viewBox="0 0 1920 300" style="position:absolute;left:0;bottom:0" aria-hidden="true"><path d="M0 170 C 420 100 760 230 1180 170 S 1700 110 1920 150 L1920 300 L0 300 Z" fill="#244F3B"/><path d="M0 220 C 460 160 820 270 1240 220 S 1720 170 1920 200 L1920 300 L0 300 Z" fill="#2B5A43"/></svg>
+  <p class="eyebrow a" style="--i:0;color:var(--leaf)">02 · Our solution</p>
+  <p class="a" style="--i:1;font-size:76px;font-weight:700;line-height:1.15;color:#FAFBF6;margin:0;max-width:1520px;letter-spacing:-1px">AquaQissma knows the soil, the weather and the crop, and decides when and how much to water.</p>
+  <div class="grow" style="--i:3;width:220px;height:6px;background:var(--leaf);border-radius:3px;margin-top:56px;transform-origin:left"></div>
+  <p class="a" style="--i:4;font-size:30px;color:#BFD6C2;margin:40px 0 0;max-width:1400px;line-height:1.45">A farm board reads the field. The app plans the water, explains every decision and counts what was saved.</p>
+</section>
+
+<!-- 5. How it decides -->
+<section class="slide">
+  <div class="topband"></div><div class="topline grow"></div>
+  <p class="eyebrow a" style="--i:0">02 · Our solution</p>
+  <h2 class="a" style="--i:1">Four rules, always explained</h2>
+  <p class="lead a" style="--i:2;margin-bottom:56px">Every recommendation says why, and the water it saved is counted.</p>
+  <div class="cards middle" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card a" style="--i:3"><p class="chip" style="margin:0 0 26px">Tank empty</p><h3>Pump blocked</h3><p>An alarm warns before the plants run dry.</p></div>
+    <div class="card a" style="--i:4"><p class="chip" style="margin:0 0 26px">Dry soil, rain coming</p><h3>Wait for the rain</h3><p>Skip the watering and count the water saved.</p></div>
+    <div class="card a" style="--i:5"><p class="chip" style="margin:0 0 26px">Dry soil, no rain</p><h3>A short dose</h3><p>Just enough water for the crop, sized by its needs.</p></div>
+    <div class="card a" style="--i:6"><p class="chip" style="margin:0 0 26px">Very dry soil</p><h3>A tiny emergency dose</h3><p>Keeps the plant alive until the next check.</p></div>
+  </div>
+  <div class="foot"><span><b>AquaQissma</b> · Kizuna 2026</span><span>5</span></div>
+</section>
+
+<!-- 6. Architecture -->
+<section class="slide">
+  <div class="topband"></div><div class="topline grow"></div>
+  <p class="eyebrow a" style="--i:0">02 · Our solution</p>
+  <h2 class="a" style="--i:1">How it fits together</h2>
+  <div class="middle" style="position:relative;height:620px;width:1664px">
+    <svg width="1664" height="620" viewBox="0 0 1664 620" style="position:absolute;left:0;top:0" aria-hidden="true">
+      <g class="a" style="--i:5" fill="none" stroke="#8DBF5A" stroke-width="4" stroke-linecap="round">
+        <path d="M430 170 L610 170"/><path d="M596 158 L612 170 L596 182"/>
+        <path d="M1054 170 L1234 170"/><path d="M1068 158 L1052 170 L1068 182"/>
+        <path d="M832 290 L832 360 L500 360 L500 410"/><path d="M488 396 L500 412 L512 396"/>
+        <path d="M832 290 L832 360 L1164 360 L1164 410"/><path d="M1152 396 L1164 412 L1176 396"/>
+      </g>
+    </svg>
+    <div class="card a" style="--i:2;position:absolute;left:0;top:50px;width:430px"><h3>Farm board</h3><p>ESP32 with soil, tank, rain and air sensors. Runs the pump.</p></div>
+    <div class="card a" style="--i:3;position:absolute;left:612px;top:20px;width:440px;background:var(--dark);border-color:var(--dark)"><h3 style="color:#FAFBF6">AquaQissma server</h3><p style="color:#BFD6C2">Decisions, water planning, people and market. FastAPI and PostgreSQL.</p></div>
+    <div class="card a" style="--i:4;position:absolute;left:1234px;top:50px;width:430px"><h3>Web app</h3><p>Phone and desktop. English, Arabic and Japanese.</p></div>
+    <div class="card a" style="--i:6;position:absolute;left:250px;top:410px;width:500px"><h3>Weather</h3><p>Open-Meteo forecast: rain, heat, frost and wind.</p></div>
+    <div class="card a" style="--i:7;position:absolute;left:914px;top:410px;width:500px"><h3>Claude AI</h3><p>Advisor, CV reading and farm drawings.</p></div>
+  </div>
+  <div class="foot"><span><b>AquaQissma</b> · Kizuna 2026</span><span>6</span></div>
+</section>
+
+<!-- 7. The app -->
+<section class="slide" style="flex-direction:row;gap:72px;align-items:center">
+  <div class="topband"></div><div class="topline grow"></div>
+  <div style="width:560px;flex-shrink:0">
+    <p class="eyebrow a" style="--i:0">03 · The app</p>
+    <h2 class="a" style="--i:1">The whole farm on one page</h2>
+    <ul class="points" style="margin-top:44px">
+      <li class="a" style="--i:2">Soil moisture, stored water, weather and water saved.</li>
+      <li class="a" style="--i:3">A drawn map of the farm, coloured by plot status.</li>
+      <li class="a" style="--i:4">Works on a phone in the field and on a desktop.</li>
+    </ul>
+  </div>
+  <img class="shot a" style="--i:3;width:1032px;height:552px" src="img/dashboard.jpg" alt="The AquaQissma dashboard with plot cards and the farm map">
+  <div class="foot"><span><b>AquaQissma</b> · Kizuna 2026</span><span>7</span></div>
+</section>
+
+<!-- 8. Drawing to map -->
+<section class="slide">
+  <div class="topband"></div><div class="topline grow"></div>
+  <p class="eyebrow a" style="--i:0">04 · AI that helps</p>
+  <h2 class="a" style="--i:1">Draw the farm, get the map</h2>
+  <p class="lead a" style="--i:2;margin-bottom:40px">A photo of a hand drawing becomes the farm’s plots, animals and map. No typing.</p>
+  <img class="shot a" style="--i:3;width:1664px;height:497px" src="img/sketch-to-map.jpg" alt="A hand-drawn farm on the left and the map AquaQissma built from it on the right">
+  <div class="a" style="--i:4;display:flex;gap:16px;margin-top:32px;align-items:center">
+    <span style="font-size:24px;color:var(--muted);margin-right:8px">Tested on drawings in</span>
+    <span class="chip">English</span><span class="chip">French</span><span class="chip">Arabic</span><span class="chip">a messy sketch</span>
+  </div>
+  <div class="foot"><span><b>AquaQissma</b> · Kizuna 2026</span><span>8</span></div>
+</section>
+
+<!-- 9. AI features -->
+<section class="slide">
+  <div class="topband"></div><div class="topline grow"></div>
+  <p class="eyebrow a" style="--i:0">04 · AI that helps</p>
+  <h2 class="a" style="--i:1">An advisor that knows the farm</h2>
+  <div class="cards middle" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card a" style="--i:2">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div>
+      <h3>Ask by voice</h3><p>In Tunisian Arabic, French, English or Japanese. The advisor sees the live plots, readings and forecast, and reads photos and PDFs.</p></div>
+    <div class="card a" style="--i:3">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></div>
+      <h3>Reads CVs</h3><p>Workers upload a PDF, a photo or a Word file and their profile fills itself. It asks when something is missing.</p></div>
+    <div class="card a" style="--i:4">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <h3>Safe by design</h3><p>It only proposes. The farmer approves each change, pumps and messages one by one, and text written by others can’t steer it.</p></div>
+  </div>
+  <div class="foot"><span><b>AquaQissma</b> · Kizuna 2026</span><span>9</span></div>
+</section>
+
+<!-- 10. Water and weather -->
+<section class="slide" style="flex-direction:row;gap:96px;align-items:center">
+  <div class="topband"></div><div class="topline grow"></div>
+  <div style="flex:1">
+    <p class="eyebrow a" style="--i:0">03 · The app</p>
+    <h2 class="a" style="--i:1">Planning water, not guessing it</h2>
+    <ul class="points" style="margin-top:44px">
+      <li class="a" style="--i:2">Crop needs from the FAO-56 method, the forecast, the soil and the irrigation type.</li>
+      <li class="a" style="--i:3">Tanks, wells, boreholes and the public network, with levels and refill.</li>
+      <li class="a" style="--i:4">A plain verdict, like “You will run short in about 3 days”.</li>
+      <li class="a" style="--i:5">Alerts for heat, frost, wind and heavy rain.</li>
+    </ul>
+  </div>
+  <div style="width:520px;display:flex;flex-direction:column;gap:22px">
+    <div class="card a" style="--i:3;padding:32px 40px"><p class="stat" style="font-size:80px">10</p><p class="statlabel">crops, from tomatoes to dates</p></div>
+    <div class="card a" style="--i:4;padding:32px 40px"><p class="stat" style="font-size:80px">11</p><p class="statlabel">kinds of animals and their drinking water</p></div>
+    <div class="card a" style="--i:5;padding:32px 40px"><p class="stat" style="font-size:80px">7 days</p><p class="statlabel">of forecast behind every decision</p></div>
+  </div>
+  <div class="foot"><span><b>AquaQissma</b> · Kizuna 2026</span><span>10</span></div>
+</section>
+
+<!-- 11. Community -->
+<section class="slide">
+  <div class="topband"></div><div class="topline grow"></div>
+  <p class="eyebrow a" style="--i:0">03 · The app</p>
+  <h2 class="a" style="--i:1">A community around the water</h2>
+  <div class="cards middle" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card a" style="--i:2">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></div>
+      <h3>Water market</h3><p>Farmers share spare water with photos, a price and pickup or delivery. Neighbours ask and arrange it.</p></div>
+    <div class="card a" style="--i:3">
+      <div class="icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.7 3 2.4 3.5 5.2"/></svg></div>
+      <h3>Jobs and hiring</h3><p>Farms post work, workers apply with their CV, and both are matched by distance.</p></div>
+    <div class="card a" style="--i:4">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg></div>
+      <h3>Chat and trust</h3><p>Messages open after a hire, contact details stay private, and anyone can report abuse to an admin.</p></div>
+  </div>
+  <div class="foot"><span><b>AquaQissma</b> · Kizuna 2026</span><span>11</span></div>
+</section>
+
+<!-- 12. Hardware -->
+<section class="slide">
+  <div class="topband"></div><div class="topline grow"></div>
+  <p class="eyebrow a" style="--i:0">05 · The farm board</p>
+  <h2 class="a" style="--i:1">A real board, watering a real plant</h2>
+  <div class="middle" style="display:flex;gap:64px;align-items:center">
+    <img class="shot a" style="--i:2;width:1000px;height:450px;object-fit:cover" src="img/board.jpg" alt="The ESP32 board on a plant pot with sensors, a round screen and a pump drawing from a yellow tank">
+    <div style="flex:1">
+      <ul class="points" style="gap:22px">
+        <li class="a" style="--i:3;font-size:27px">ESP32 reads soil, tank level, rain, temperature and humidity.</li>
+        <li class="a" style="--i:4;font-size:27px">A relay runs the pump on its own power supply.</li>
+        <li class="a" style="--i:5;font-size:27px">Works alone with its own Wi-Fi page, or connected to the app.</li>
+        <li class="a" style="--i:6;font-size:27px">An empty tank blocks the pump, always.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span><b>AquaQissma</b> · Kizuna 2026</span><span>12</span></div>
+</section>
+
+<!-- 13. Built to last -->
+<section class="slide">
+  <div class="topband"></div><div class="topline grow"></div>
+  <p class="eyebrow a" style="--i:0">06 · Built to last</p>
+  <h2 class="a" style="--i:1">Ready beyond the demo</h2>
+  <div class="middle">
+  <div class="cards" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card a" style="--i:2"><p class="stat">59</p><p class="statlabel">automated tests on every part of the server</p></div>
+    <div class="card a" style="--i:3"><p class="stat">14 ms</p><p class="statlabel">or less for any page on the server</p></div>
+    <div class="card a" style="--i:4"><p class="stat">3</p><p class="statlabel">languages, with right-to-left Arabic</p></div>
+    <div class="card a" style="--i:5"><p class="stat">0</p><p class="statlabel">root access for the app: isolated, rootless containers</p></div>
+  </div>
+  <p class="lead a" style="--i:6;margin-top:56px">Deployed on a VPS with the app and the database in separate locked-down users.</p>
+  </div>
+  <div class="foot"><span><b>AquaQissma</b> · Kizuna 2026</span><span>13</span></div>
+</section>
+
+<!-- 14. Team -->
+<section class="slide">
+  <div class="topband"></div><div class="topline grow"></div>
+  <p class="eyebrow a" style="--i:0">The team</p>
+  <h2 class="a" style="--i:1">Four people, one farm assistant</h2>
+  <div class="cards middle" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card a" style="--i:2"><div class="icon" style="border-radius:50%"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4z"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/></svg></div><h3>Mohamed Dhia Aouina</h3><p>Product, server, web app, map and deployment</p></div>
+    <div class="card a" style="--i:3"><div class="icon" style="border-radius:50%"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div><h3>Ahmed Amine Bousetta</h3><p>AI: advisor, CV and drawing reading, AI safety</p></div>
+    <div class="card a" style="--i:4"><div class="icon" style="border-radius:50%"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></div><h3>Mohamed Hedi Kaouech</h3><p>Hardware: ESP32 firmware, sensors and pump</p></div>
+    <div class="card a" style="--i:5"><div class="icon" style="border-radius:50%"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/></svg></div><h3>Ilyess Dridi</h3><p>Polish: settings, translations and phone fixes</p></div>
+  </div>
+  <div class="foot"><span><b>AquaQissma</b> · Kizuna 2026</span><span>14</span></div>
+</section>
+
+<!-- 15. Thank you -->
+<section class="slide" style="background:var(--dark);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center">
+  <svg width="1920" height="300" viewBox="0 0 1920 300" style="position:absolute;left:0;bottom:0" aria-hidden="true"><path d="M0 170 C 420 100 760 230 1180 170 S 1700 110 1920 150 L1920 300 L0 300 Z" fill="#244F3B"/><path d="M0 220 C 460 160 820 270 1240 220 S 1720 170 1920 200 L1920 300 L0 300 Z" fill="#2B5A43"/></svg>
+  <p class="eyebrow a" style="--i:0;color:var(--leaf)">AquaQissma</p>
+  <h1 class="a" style="--i:1;font-size:140px;font-weight:700;color:#FAFBF6;margin:0;letter-spacing:-3px">Thank you</h1>
+  <p class="a" style="--i:2;font-size:36px;color:#BFD6C2;margin:24px 0 0">Every drop, in its place.</p>
+  <div class="a" style="--i:3;display:flex;gap:56px;align-items:center;margin-top:72px;background:#FAFBF6;border-radius:28px;padding:24px 48px">
+    <img src="img/esprit-logo.png" alt="Esprit" style="width:220px;height:91px;object-fit:contain">
+    <img src="img/kizuna-logo.png" alt="Hackathon Kizuna 2026" style="width:170px;height:167px;object-fit:contain">
+  </div>
+</section>
+
+</div>
+
+<div id="progress"></div>
+<div id="nav"><span id="count"></span><button id="prev" aria-label="Previous slide">‹</button><button id="next" aria-label="Next slide">›</button></div>
+
+<script>
+(() => {
+  if (location.search.includes('still')) document.documentElement.classList.add('still');
+  const stage = document.getElementById('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  const progress = document.getElementById('progress');
+  const count = document.getElementById('count');
+  let i = 0;
+
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = `scale(${s}) translate(-960px, -540px)`;
+  }
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((el, k) => el.classList.toggle('active', k === i));
+    progress.style.width = `${((i + 1) / slides.length) * 100}%`;
+    count.textContent = `${i + 1} / ${slides.length}`;
+    history.replaceState(null, '', `#${i + 1}`);
+  }
+  addEventListener('resize', fit);
+  addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+    if (e.key === 'f') document.documentElement.requestFullscreen?.();
+  });
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('prev').onclick = () => show(i - 1);
+  let x0 = null;
+  addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', (e) => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; if (Math.abs(d) > 50) show(i + (d < 0 ? 1 : -1)); x0 = null; });
+  fit();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>
