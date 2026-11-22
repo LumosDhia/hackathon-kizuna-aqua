@@ -69,3 +69,12 @@ def health():
     return {"ok": True}
 
 
+# the product home page (site/) is served at /welcome/ next to the app
+SITE_DIR = Path(settings.site_dir) if settings.site_dir else Path(__file__).resolve().parents[2] / "site"
+if SITE_DIR.is_dir():
+    @app.get("/welcome", include_in_schema=False)
+    def welcome_slash():
+        return RedirectResponse("/welcome/")
+
+    app.mount("/welcome",StaticFiles(directory=SITE_DIR, html=True), name="site")
+
