@@ -178,6 +178,12 @@ export type WorkerHome = {
   has_farm: boolean
 }
 
+export type AccountSwitch = {
+  account_type: AccountType
+  farm_count: number
+  has_farm: boolean
+}
+
 export type MessageSide = 'farm' | 'worker'
 
 export type ReportReason = 'scam' | 'no_show' | 'unsafe' | 'harassment' | 'other'
@@ -196,11 +202,29 @@ export type Report = Attribution & {
   admin_note?: string
 }
 
+export type AdminReport = Omit<Report, 'target' | 'admin_note'> & {
+  reporter: { id: number; name: string; email: string }
+  admin_note: string
+  target: {
+    id: number
+    name: string
+    email: string
+    active: boolean
+    reports_against: number
+  }
+}
+
 export type ReportBody = {
   target_user_id: number
   reason: ReportReason
   details: string
   engagement_id?: number | null
+}
+
+export type AdminReportPatch = {
+  status?: ReportStatus
+  admin_note?: string
+  suspend?: boolean
 }
 
 export type MessageThread = Attribution & {
@@ -1621,6 +1645,10 @@ export function canControlDevices(role: string): boolean {
   return role === 'technician' || role === 'manager' || role === 'owner' || role === 'admin'
 }
 
+export function isAdminUser(user: Pick<User, 'role'>): boolean {
+  return user.role === 'admin'
+}
+
 type WorkerHomeWireProfile = Partial<WorkerHomeProfile> & {
   name?: string
   account_type?: AccountType
@@ -1693,6 +1721,11 @@ export const api = {
       body: JSON.stringify({ email, password, name, account_type: accountType }),
     }),
   me: () => req<User>('/api/auth/me'),
+  setAccountType: (accountType: AccountType) =>
+    req<AccountSwitch>('/api/account/type', {
+      method: 'PUT',
+      body: JSON.stringify({ account_type: accountType }),
+    }),
   workerHome: async () => {
     const raw = await req<WorkerHomeWire>('/api/home/worker')
     const home = normalizeWorkerHome(raw)
@@ -2052,6 +2085,15 @@ export const api = {
   createReport: (body: ReportBody) =>
     req<Report>('/api/reports', { method: 'POST', body: JSON.stringify(body) }),
   myReports: () => req<Report[]>('/api/reports/mine'),
+  adminReports: (status?: ReportStatus) => {
+    const q = status ? `?status=${encodeURIComponent(status)}` : ''
+    return req<AdminReport[]>(`/api/admin/reports${q}`)
+  },
+  patchAdminReport: (id: number, body: AdminReportPatch) =>
+    req<AdminReport>(`/api/admin/reports/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
   boardAddress: (farmId: number) => req<{ url: string | null }>(`/api/farms/${farmId}/board-address`),
   devices: (farmId: number, live = false) => req<Device[]>(`/api/farms/${farmId}/devices${live ? '?live=true' : ''}`),
   createDevice: (farmId: number, body: DeviceWrite) =>

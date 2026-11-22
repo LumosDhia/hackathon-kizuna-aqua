@@ -1,4 +1,5 @@
 import { t, countLabel } from '../i18n'
+import { LanguageSwitcher } from './LanguageSwitcher'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Bell,
@@ -7,6 +8,8 @@ import {
   Cpu,
   Droplets,
   FileText,
+  HardHat,
+  House,
   Info,
   LayoutDashboard,
   ListFilter,
@@ -16,10 +19,11 @@ import {
   Search,
   Store,
   ContactRound,
+  Tractor,
   UserRound,
   Users,
 } from 'lucide-react'
-import type { User } from '../api'
+import type { AccountType, User } from '../api'
 import { roleLabel } from '../lib/status'
 import { farmWorkOnly, workspaceView } from '../lib/farmWorkspace'
 import { noticeFlags } from '../lib/notices'
@@ -28,6 +32,7 @@ import { VIEW_HREF, useView, workerView } from '../lib/view'
 import { Logo } from './Logo'
 import { NotificationsPanel } from './NotificationsPanel'
 import { Portrait } from './Portrait'
+import { SwitchSideDialog } from './SwitchSideDialog'
 
 type ShellProps = {
   farmName: string
@@ -61,6 +66,7 @@ export function Shell({
   user,
   role,
   onLogout,
+  onUser,
   marketBadge = 0,
   jobsBadge = 0,
   messagesBadge = 0,
@@ -74,6 +80,7 @@ export function Shell({
   const flags = useMemo(() => noticeFlags(noticeMode, role, user.role), [noticeMode, role, user.role])
   const notices = useNotices(user.id, farmId, flags, menu === 'bell', roleKnown)
   const fresh = notices.ready ? notices.unread : 0
+  const [switchTo, setSwitchTo] = useState<AccountType | null>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const mainRef = useRef<HTMLElement>(null)
@@ -132,6 +139,31 @@ export function Shell({
           aria-label={worker ? t('shell.workerTools') : t('shell.farmTools')}
           className="relative z-40 flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain border-b border-line p-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden lg:h-full lg:min-h-0 lg:w-[4.25rem] lg:min-w-[4.25rem] lg:shrink-0 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:border-e lg:border-b-0 lg:px-2 lg:py-5"
         >
+          {worker ? (
+            <>
+              <RailBtn label={t('shell.home')} href={VIEW_HREF.dashboard} active={screen === 'dashboard'}>
+                <House size={18} />
+              </RailBtn>
+              <RailBtn label={t('shell.assistant')} href={VIEW_HREF.chat} active={screen === 'chat'}>
+                <MessageCircle size={18} />
+              </RailBtn>
+              <RailBtn label={t('shell.findWork')} href={VIEW_HREF.jobs} active={screen === 'jobs'}>
+                <Briefcase size={18} />
+              </RailBtn>
+              <RailBtn
+                label={t('shell.messages')}
+                href={VIEW_HREF.messages}
+                active={screen === 'messages'}
+                badge={messagesBadge}
+                ariaLabel={unreadAriaLabel(t('shell.messages'), messagesBadge)}
+              >
+                <MessageSquare size={18} />
+              </RailBtn>
+              <RailBtn label={t('shell.profile')} href={VIEW_HREF.profile} active={screen === 'profile'}>
+                <UserRound size={18} />
+              </RailBtn>
+            </>
+          ) : (
             <>
           <RailGroup label={t('shell.myFarm')}>
             <RailBtn label={t('shell.dashboard')} href={VIEW_HREF.dashboard} active={screen === 'dashboard'}>
@@ -209,6 +241,7 @@ export function Shell({
           </RailGroup>
           )}
             </>
+          )}
           <div className="hidden flex-1 lg:block" />
           <RailBtn label={t('shell.logout')} onClick={onLogout}>
             <LogOut className="rtl:-scale-x-100" size={18} />
@@ -350,6 +383,18 @@ export function Shell({
                     <button
                       type="button"
                       role="menuitem"
+                      onClick={() => {
+                        setMenu(null)
+                        setSwitchTo(worker ? 'farmer' : 'worker')
+                      }}
+                      className="mt-1 flex w-full items-center gap-2 rounded-full px-2 py-1.5 text-start text-sm text-ink hover:bg-cream"
+                    >
+                      {worker ? <Tractor size={14} aria-hidden /> : <HardHat size={14} aria-hidden />}
+                      {worker ? t('shell.switchFarmer') : t('shell.switchWorker')}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
                       onClick={onLogout}
                       className="mt-1 flex w-full items-center gap-2 rounded-full px-2 py-1.5 text-start text-sm text-ink hover:bg-cream"
                     >
@@ -360,6 +405,7 @@ export function Shell({
                 ) : null}
               </div>
             </div>
+            <LanguageSwitcher />
           </header>
           <main
             id="main"
@@ -375,6 +421,12 @@ export function Shell({
           </main>
         </div>
       </div>
+      <SwitchSideDialog
+        open={switchTo != null}
+        target={switchTo ?? (worker ? 'farmer' : 'worker')}
+        onClose={() => setSwitchTo(null)}
+        onDone={onUser}
+      />
     </div>
   )
 }

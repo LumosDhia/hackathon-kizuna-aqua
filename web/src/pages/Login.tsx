@@ -1,5 +1,6 @@
 import { t } from '../i18n'
 import { Trans } from 'react-i18next'
+import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
 import { ApiError, api, setToken, type User } from '../api'
@@ -215,6 +216,7 @@ export function Login({ onDone }: LoginProps) {
                 <span className="font-serif text-lg font-semibold tracking-wide">Aqua</span>
               </a>
               <Hanko size={22} />
+              <div className="ms-auto"><LanguageSwitcher /></div>
             </div>
 
             <h1 className="font-serif text-[2rem] leading-tight text-ink sm:text-[2.15rem]">

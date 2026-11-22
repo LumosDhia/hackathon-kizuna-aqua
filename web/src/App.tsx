@@ -15,6 +15,7 @@ import {
 import { isSignupHash, VIEW_HREF } from './lib/view'
 import { Dashboard } from './pages/Dashboard'
 import { Login } from './pages/Login'
+import { WorkerApp } from './pages/WorkerApp'
 
 type Gate = 'farmer' | 'worker' | null
 
@@ -218,6 +219,9 @@ export default function App() {
 
   if (!user) return <Login onDone={finishLogin} />
 
+  if (user.account_type === 'worker') {
+    return <WorkerApp user={user} onLogout={onLogout} onUser={handleUser} />
+  }
 
   return (
     <Dashboard

@@ -1,8 +1,10 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import en from './locales/en.json'
+import ar from './locales/ar.json'
+import ja from './locales/ja.json'
 
-export const languages = ['en'] as const
+export const languages = ['en', 'ar', 'ja'] as const
 export type Language = (typeof languages)[number]
 const STORAGE_KEY = 'aqua.language'
 
@@ -25,7 +27,7 @@ function initialLanguage(): Language {
 function applyLanguage(value: string) {
   const language = supported(value) ? value : 'en'
   document.documentElement.lang = language
-  document.documentElement.dir = 'ltr'
+  document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr'
   try {
     localStorage.setItem(STORAGE_KEY, language)
   } catch {
@@ -41,7 +43,7 @@ export function initializeI18n() {
     lng,
     supportedLngs: languages,
     fallbackLng: 'en',
-    resources: { en: { translation: en } },
+    resources: { en: { translation: en }, ar: { translation: ar }, ja: { translation: ja } },
     interpolation: { escapeValue: false },
   })
 }
