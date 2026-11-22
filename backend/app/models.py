@@ -193,8 +193,8 @@ class Reading(Attribution, Base):
     source: Mapped[str | None] = mapped_column(String(10))
     device_id: Mapped[int | None] = mapped_column(ForeignKey("devices.id", ondelete="SET NULL"))
     id: Mapped[int] = mapped_column(primary_key=True)
-    plot_id: Mapped[int] = mapped_column(ForeignKey("plots.id"))
-    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    plot_id: Mapped[int] = mapped_column(ForeignKey("plots.id"), index=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     soil_moisture: Mapped[float | None] = mapped_column(Float, nullable=True)   # percent
     tank_level: Mapped[float | None] = mapped_column(Float, nullable=True)      # percent
     temperature: Mapped[float | None] = mapped_column(Float, nullable=True)

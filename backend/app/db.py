@@ -113,6 +113,12 @@ def init_schema(target: Engine = engine) -> None:
         _add_missing_columns(conn)
         _widen_livestock_key(conn)
         conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS farms_onboarding_key ON farms (onboarding_key)"))
+        # indexes for the pages that are read most (latest reading per plot, a farm's plots, links by plot or job)
+        for name, ddl in (("ix_readings_plot_ts", "readings (plot_id, ts)"), ("ix_decisions_plot_ts", "decisions (plot_id, ts)"),
+                          ("ix_plots_farm_id", "plots (farm_id)"), ("ix_engagements_job_id", "engagements (job_id)"),
+                          ("ix_tasks_plot_id", "tasks (plot_id)"), ("ix_activities_plot_id", "activities (plot_id)"),
+                          ("ix_devices_plot_id", "devices (plot_id)"), ("ix_messages_sender_id", "messages (sender_id)")):
+            conn.execute(text(f"CREATE INDEX IF NOT EXISTS {name} ON {ddl}"))
         conn.execute(update(models.Farm).where(~models.Farm.is_fixture, legacy_fixture_farm()).values(is_fixture=True))
         fixture_plots = select(models.Plot.id).join(models.Farm).where(models.Farm.is_fixture)
         conn.execute(update(models.Reading).where(

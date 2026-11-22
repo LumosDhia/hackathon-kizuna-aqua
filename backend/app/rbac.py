@@ -9,7 +9,7 @@ Farm role (farm_members.role), ordered:  viewer < technician < manager < owner
   owner:       manager + edit/delete farm, manage members
 """
 from fastapi import Depends, Header, HTTPException
-from sqlalchemy import select
+from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
 from . import models
@@ -55,16 +55,35 @@ def require_admin(user: models.User = Depends(current_user)) -> models.User:
     return user
 
 
+def _my_roles(db: Session, user: models.User) -> dict[int, tuple[str, bool]]:
+    """All of the user's farm roles in one query, kept for the rest of the request (dropped on any write)."""
+    cache = db.info.setdefault("farm_roles", {})
+    if user.id not in cache:
+        rows = db.execute(select(models.FarmMember.farm_id, models.FarmMember.role, models.Farm.is_fixture)
+                          .join(models.Farm, models.Farm.id == models.FarmMember.farm_id)
+                          .where(models.FarmMember.user_id == user.id)).all()
+        cache[user.id] = {farm_id: (role, fixture) for farm_id, role, fixture in rows}
+    return cache[user.id]
+
+
+@event.listens_for(Session, "after_flush")
+def _forget_roles(session: Session, _ctx) -> None:
+    session.info.pop("farm_roles", None)
+
+
+@event.listens_for(Session, "after_commit")
+@event.listens_for(Session, "after_rollback")
+def _forget_roles_tx(session: Session) -> None:
+    session.info.pop("farm_roles", None)
+
 
 def farm_role(db: Session, user: models.User, farm_id: int) -> str | None:
     demo = user.email in FIXTURE_ACCOUNTS
     if user.role == "admin":
         fixture = db.scalar(select(models.Farm.is_fixture).where(models.Farm.id == farm_id))
         return "owner" if fixture is not None and fixture == demo else None
-    m = db.scalar(select(models.FarmMember).where(models.FarmMember.farm_id == farm_id,
-                                               models.FarmMember.user_id == user.id))
-    fixture = db.scalar(select(models.Farm.is_fixture).where(models.Farm.id == farm_id))
-    return m.role if m is not None and fixture == demo else None
+    role, fixture = _my_roles(db, user).get(farm_id, (None, None))
+    return role if role is not None and fixture == demo else None
 
 
 def check(db: Session, user: models.User, farm_id: int, perm: str) -> str:
