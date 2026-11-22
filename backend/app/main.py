@@ -110,3 +110,5 @@ if SITE_DIR.is_dir():
 
     app.mount("/welcome",StaticFiles(directory=SITE_DIR, html=True), name="site")
 
+if settings.web_dir and Path(settings.web_dir).is_dir():
+    app.mount("/",StaticFiles(directory=settings.web_dir, html=True), name="web")
