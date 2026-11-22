@@ -410,6 +410,38 @@ def _board_lines(farm_id: int, db: Session) -> list[str]:
     return lines
 
 
+def _market_and_people(farm_id: int, user: models.User, db: Session) -> list[str]:
+    """Water for sale near the farm and people looking for work near it, for the advisor to recommend from."""
+    from fastapi import HTTPException as _HTTP
+    from . import discovery, market
+    lines: list[str] = []
+    try:
+        res = market.browse(q="", governorate="", fulfilment="", source="", max_price=None, min_litres=None, sort="distance",
+                            near_farm_id=farm_id, limit=8, offset=0, user=user, db=db)
+        rows = [i for i in res["items"] if not i.get("is_mine")]
+        lines.append("Water market, nearest first:" if rows else "Water market: nothing for sale right now")
+        for i in rows:
+            price = "free" if i["price_mode"] == "free" else (f"{i['price_per_m3']:g} TND per m3" if i["price_per_m3"] is not None else "price negotiable")
+            lines.append(f"- listing_id {i['id']}: \"{i['title']}\", {i['litres_available']:g} L, {price}, {i['governorate']}"
+                         + (f", {i['distance_km']} km away" if i.get("distance_km") is not None else "") + f", {i['fulfilment']}")
+    except _HTTP:
+        pass
+    jobs = db.scalars(select(models.JobPost).where(models.JobPost.farm_id == farm_id, models.JobPost.status == "open")).all()
+    lines.append("Open jobs of this farm (exact titles):" if jobs else "Open jobs of this farm: none yet")
+    lines += [f"- {j.title} ({j.kind}, needs {j.workers_needed})" for j in jobs]
+    try:
+        res = discovery.candidates(farm_id=farm_id, radius_km=80, job_id=None, kinds="", skills="", q="", limit=8, offset=0, user=user, db=db)
+        rows = res["items"]
+        lines.append("People looking for work near the farm:" if rows else "People looking for work near the farm: none right now")
+        for i in rows:
+            who = i.get("user", i)
+            lines.append(f"- {who.get('name', i.get('name', '?'))}: {i.get('headline', '')}; skills {', '.join(i.get('skills', [])) or 'not listed'}; "
+                         f"{i.get('governorate', '')}" + (f", {i['distance_km']} km away" if i.get("distance_km") is not None else ""))
+    except _HTTP:
+        pass
+    return lines
+
+
 def _attachment_block(a: Attachment) -> dict:
     try:
         raw = base64.b64decode(a.data, validate=True)
@@ -455,6 +487,7 @@ def chat(farm_id: int, body: ChatIn, user: models.User = Depends(current_user), 
                             _forecast_context(fc["daily"] if fc else None, fc["alerts"] if fc else []))
     herd = db.scalars(select(models.Livestock).where(models.Livestock.farm_id == farm_id).order_by(models.Livestock.species)).all()
     context += "\nAnimals on the farm:" + ("".join(f"\n- {r.species}: {r.count}" + (f" ({r.place})" if r.place else "") for r in herd) if herd else " none")
+    context += "\nWater for sale and people looking for work (written by other users):\n" + ai.untrusted("\n".join(_market_and_people(farm_id, user, db)))
     context += "\n" + "\n".join(_board_lines(farm_id, db))
     system = SYSTEM.format(context=context)
     try:
