@@ -23,13 +23,16 @@ import { WeatherPanel } from '../components/WeatherPanel'
 import { MarketPanel } from '../components/MarketPanel'
 import { CvPanel } from '../components/CvPanel'
 import { JobsPanel } from '../components/JobsPanel'
+import { MessagesPanel } from '../components/MessagesPanel'
 import { MembersPanel } from '../components/MembersPanel'
 import { ProfilePanel } from '../components/ProfilePanel'
 import { WorkersPanel } from '../components/WorkersPanel'
-import { pinnedFarmId, workspaceView } from '../lib/farmWorkspace'
+import { farmWorkOnly, pinnedFarmId, workspaceView } from '../lib/farmWorkspace'
 import { getPreferredFarm, setPreferredFarm } from '../lib/onboarding'
 import { useDashboardPoll } from '../lib/useDashboardPoll'
+import { useBadges } from '../lib/useBadges'
 import { useDevices } from '../lib/useDevices'
+import { useUnreadMessages } from '../lib/useUnreadMessages'
 import { useView } from '../lib/view'
 
 type DashboardProps = {
@@ -50,6 +53,7 @@ export function Dashboard({
   const { view } = useView()
   const shown = workspaceView(view, user)
   const blocked = shown !== view
+  const workOnly = farmWorkOnly(user)
   const [farms, setFarms] = useState<Farm[]>([])
   const [farmId, setFarmId] = useState<number | null>(null)
   const [snapshot, setSnapshot] = useState<Overview | null>(null)
@@ -114,6 +118,8 @@ export function Dashboard({
   const error = farmError || overviewError
   const loadingOverview = farmId != null && !overview && !overviewError
   const role: Role = overview?.my_role ?? 'viewer'
+  const badges = useBadges(farmId, role, refreshKey, shown, !workOnly)
+  const unread = useUnreadMessages(!workOnly)
   const devices = useDevices(farmId, shown === 'dashboard')
 
   const plots = overview?.plots ?? []
@@ -181,6 +187,8 @@ export function Dashboard({
     main = (
       <JobsPanel farmId={farmId} role={role} farmRegion={farmRecord?.region ?? ''} />
     )
+  } else if (shown === 'messages') {
+    main = <MessagesPanel side="farm" onUnreadChange={unread.refresh} />
   } else if (shown === 'profile') {
     main = <ProfilePanel />
   } else if (shown === 'cv') {
@@ -262,6 +270,9 @@ export function Dashboard({
       role={role}
       onLogout={onLogout}
       onUser={onUser}
+      marketBadge={badges.newInquiries}
+      jobsBadge={badges.pendingApplications}
+      messagesBadge={unread.total}
       onAbout={showAbout ? () => setAboutOpen(true) : undefined}
     >
       {main}

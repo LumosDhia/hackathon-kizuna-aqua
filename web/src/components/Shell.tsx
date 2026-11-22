@@ -1,6 +1,7 @@
 import { t, countLabel } from '../i18n'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
+  Bell,
   Briefcase,
   CloudSun,
   Cpu,
@@ -11,6 +12,7 @@ import {
   ListFilter,
   LogOut,
   MessageCircle,
+  MessageSquare,
   Search,
   Store,
   ContactRound,
@@ -20,8 +22,11 @@ import {
 import type { User } from '../api'
 import { roleLabel } from '../lib/status'
 import { farmWorkOnly, workspaceView } from '../lib/farmWorkspace'
+import { noticeFlags } from '../lib/notices'
+import { useNotices } from '../lib/useNotices'
 import { VIEW_HREF, useView, workerView } from '../lib/view'
 import { Logo } from './Logo'
+import { NotificationsPanel } from './NotificationsPanel'
 import { Portrait } from './Portrait'
 
 type ShellProps = {
@@ -47,6 +52,8 @@ type ShellProps = {
 
 export function Shell({
   farmName,
+  farmId = null,
+  roleKnown = true,
   attentionOn,
   onToggleAttention,
   search,
@@ -56,12 +63,17 @@ export function Shell({
   onLogout,
   marketBadge = 0,
   jobsBadge = 0,
+  messagesBadge = 0,
   mode = 'farm',
   onAbout,
   children,
 }: ShellProps) {
   const { view } = useView()
   const [menu, setMenu] = useState<'bell' | 'user' | null>(null)
+  const noticeMode = mode === 'worker' ? 'worker' : 'farm'
+  const flags = useMemo(() => noticeFlags(noticeMode, role, user.role), [noticeMode, role, user.role])
+  const notices = useNotices(user.id, farmId, flags, menu === 'bell', roleKnown)
+  const fresh = notices.ready ? notices.unread : 0
   const barRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const mainRef = useRef<HTMLElement>(null)
@@ -185,6 +197,15 @@ export function Shell({
             >
               <Briefcase size={18} />
             </RailBtn>
+            <RailBtn
+              label={t('shell.messages')}
+              href={VIEW_HREF.messages}
+              active={screen === 'messages'}
+              badge={messagesBadge}
+              ariaLabel={unreadAriaLabel(t('shell.messages'), messagesBadge)}
+            >
+              <MessageSquare size={18} />
+            </RailBtn>
           </RailGroup>
           )}
             </>
@@ -258,6 +279,36 @@ export function Shell({
                   </div>
                 </>
               ) : null}
+              {(
+              <div className="shell-notifications relative">
+                <button
+                  type="button"
+                  aria-label={fresh === 0 ? t('notifications.title') : t('notifications.withCount', { title: t('notifications.title'), total: countLabel('notifications.newCount', fresh) })}
+                  aria-expanded={menu === 'bell'}
+                  onClick={() => setMenu((m) => (m === 'bell' ? null : 'bell'))}
+                  className="relative rounded-full bg-cream p-2 text-ink-soft hover:bg-cream-deep"
+                >
+                  <Bell size={16} />
+                  {fresh > 0 ? (
+                    <span className="absolute -top-0.5 -end-0.5 min-w-4 rounded-full bg-hanko px-1 text-center text-[10px] leading-4 text-white">
+                      {fresh > 9 ? '9+' : String(fresh)}
+                    </span>
+                  ) : null}
+                </button>
+                {menu === 'bell' ? (
+                  <NotificationsPanel
+                    shown={notices.shown}
+                    read={notices.read}
+                    problems={notices.problems}
+                    ready={notices.ready}
+                    unread={notices.unread}
+                    onMark={notices.markRead}
+                    onMarkAll={notices.markAll}
+                    onNavigate={() => setMenu(null)}
+                  />
+                ) : null}
+              </div>
+              )}
               <div className="shell-account relative">
                 <button
                   type="button"
@@ -354,6 +405,11 @@ function RailGroup({
       {children}
     </div>
   )
+}
+
+function unreadAriaLabel(label: string, n: number): string {
+  if (n <= 0) return label
+  return t('messages.withUnread', { label, unread: countLabel('messages.unread', n) })
 }
 
 function RailBtn({

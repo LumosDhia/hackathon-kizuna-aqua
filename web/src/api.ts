@@ -178,6 +178,8 @@ export type WorkerHome = {
   has_farm: boolean
 }
 
+export type MessageSide = 'farm' | 'worker'
+
 export type ReportReason = 'scam' | 'no_show' | 'unsafe' | 'harassment' | 'other'
 export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed'
 
@@ -199,6 +201,33 @@ export type ReportBody = {
   reason: ReportReason
   details: string
   engagement_id?: number | null
+}
+
+export type MessageThread = Attribution & {
+  demo?: boolean
+  engagement_id: number
+  side: MessageSide
+  with: string
+  farm: string
+  title: string
+  status: EngagementStatus
+  unread: number
+  last_message: string | null
+  last_at: string
+}
+
+export type EngagementMessage = Attribution & {
+  id: number
+  body: string
+  mine: boolean
+  created_at: string
+  read: boolean
+  sender: string
+}
+
+export type MessagesUnread = {
+  total: number
+  by_engagement: Record<string, number>
 }
 
 export type ProfileBody = {
@@ -2011,6 +2040,15 @@ export const api = {
     }),
   upgradeEngagement: (id: number) =>
     req<Engagement>(`/api/engagements/${id}/upgrade`, { method: 'POST' }),
+  messageThreads: () => req<MessageThread[]>('/api/messages/threads'),
+  messagesUnread: () => req<MessagesUnread>('/api/messages/unread'),
+  engagementMessages: (id: number) =>
+    req<EngagementMessage[]>(`/api/engagements/${id}/messages`),
+  sendEngagementMessage: (id: number, body: string) =>
+    req<EngagementMessage>(`/api/engagements/${id}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    }),
   createReport: (body: ReportBody) =>
     req<Report>('/api/reports', { method: 'POST', body: JSON.stringify(body) }),
   myReports: () => req<Report[]>('/api/reports/mine'),
