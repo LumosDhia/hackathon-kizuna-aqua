@@ -1686,6 +1686,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ name, data }),
     }),
+  cvFile: () => reqBlob('/api/cv/me/file'),
+  deleteCvFile: () => req<void>('/api/cv/me/file', { method: 'DELETE' }),
   parseCv: (text?: string, signal?: AbortSignal) =>
     req<CvProposal>('/api/cv/me/parse', {
       method: 'POST',

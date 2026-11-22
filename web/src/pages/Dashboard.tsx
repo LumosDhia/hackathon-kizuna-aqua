@@ -21,6 +21,7 @@ import { DevicesPanel } from '../components/DevicesPanel'
 import { WaterPanel } from '../components/WaterPanel'
 import { WeatherPanel } from '../components/WeatherPanel'
 import { MarketPanel } from '../components/MarketPanel'
+import { CvPanel } from '../components/CvPanel'
 import { JobsPanel } from '../components/JobsPanel'
 import { MembersPanel } from '../components/MembersPanel'
 import { ProfilePanel } from '../components/ProfilePanel'
@@ -182,6 +183,8 @@ export function Dashboard({
     )
   } else if (shown === 'profile') {
     main = <ProfilePanel />
+  } else if (shown === 'cv') {
+    main = <CvPanel />
   } else {
     main = (
       <div className="flex h-full min-h-0 flex-col">

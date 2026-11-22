@@ -5,6 +5,7 @@ import {
   CloudSun,
   Cpu,
   Droplets,
+  FileText,
   Info,
   LayoutDashboard,
   ListFilter,
@@ -285,6 +286,15 @@ export function Shell({
                     >
                       <UserRound size={14} aria-hidden />
                       {t('shell.profile')}
+                    </a>
+                    <a
+                      href={VIEW_HREF.cv}
+                      role="menuitem"
+                      onClick={() => setMenu(null)}
+                      className="mt-1 flex w-full items-center gap-2 rounded-full px-2 py-1.5 text-start text-sm text-ink hover:bg-cream"
+                    >
+                      <FileText size={14} aria-hidden />
+                      {t('shell.cv')}
                     </a>
                     <button
                       type="button"

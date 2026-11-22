@@ -2,9 +2,10 @@ import { t } from '../i18n'
 import { EnteredBy } from './EnteredBy'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Check, X } from 'lucide-react'
-import { ApiError, api, type PublicProfile } from '../api'
+import { ApiError, api, type PublicCv, type PublicProfile } from '../api'
 import { Portrait } from './Portrait'
 import { FarmNotice } from './FarmNotice'
+import { CvPreview } from './CvPreview'
 import { JOB_KINDS } from './jobs/format'
 import { Chip } from './market/Chip'
 import { ReportButton } from './reports/ReportButton'
@@ -32,6 +33,7 @@ export function PersonDialog({ open, userId, engagementId, onClose }: PersonDial
   onCloseRef.current = onClose
 
   const [profile, setProfile] = useState<PublicProfile | null>(null)
+  const [cv, setCv] = useState<PublicCv | null>(null)
   const [ready, setReady] = useState(false)
   const [loadErr, setLoadErr] = useState('')
   const [privateOrMissing, setPrivateOrMissing] = useState(false)
@@ -40,6 +42,7 @@ export function PersonDialog({ open, userId, engagementId, onClose }: PersonDial
   useEffect(() => {
     if (!open) return
     setProfile(null)
+    setCv(null)
     setReady(false)
     setLoadErr('')
     setPrivateOrMissing(false)
@@ -56,7 +59,7 @@ export function PersonDialog({ open, userId, engagementId, onClose }: PersonDial
 
     const id = userId
     async function load() {
-      const [pR] = await Promise.allSettled([api.publicProfile(id)])
+      const [pR, cR] = await Promise.allSettled([api.publicProfile(id), api.publicCv(id)])
       if (cancelled || my !== seqRef.current) return
       if (pR.status === 'fulfilled') {
         setProfile(pR.value)
@@ -72,6 +75,11 @@ export function PersonDialog({ open, userId, engagementId, onClose }: PersonDial
           setPrivateOrMissing(false)
           setLoadErr(reason instanceof ApiError ? reason.message : t('members.profileError'))
         }
+      }
+      if (cR.status === 'fulfilled' && cR.value.cv) {
+        setCv(cR.value)
+      } else {
+        setCv(null)
       }
       setReady(true)
     }
@@ -237,6 +245,15 @@ export function PersonDialog({ open, userId, engagementId, onClose }: PersonDial
                 </div>
               ) : null}
               <ProfileWorkHistory profile={profile} />
+              {cv?.cv ? (
+                <div>
+                  <p className="text-xs font-medium text-ink-soft">{t('shell.cv')}</p>
+                  <div className="mt-2">
+                    <EnteredBy record={cv} />
+                    <CvPreview cv={cv.cv} name={profile.name} photo={profile.photo} />
+                  </div>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
